@@ -18,6 +18,7 @@ import 'hover_builder.dart';
 import 'step_header.dart';
 import 'todo_step_icons.dart';
 import 'web_step_icons.dart';
+import 'bao_step_icons.dart';
 
 export 'todo_step_icons.dart'
     show
@@ -283,22 +284,7 @@ class ToolCallRow extends StatelessWidget {
               live: liveTodo || _running,
             ),
             ToolKind.web => webSearchGlobe(),
-            // Claude Code's ToolSearch loads tools' definitions, MCP tools'
-            // mostly: it wears their mark too.
-            ToolKind.mcp || ToolKind.search || ToolKind.read
-                when kind == ToolKind.mcp ||
-                    tool == 'ToolSearch' ||
-                    tool == 'McpResource' =>
-              SvgPicture.asset(
-                mcpIcon,
-                width: 13,
-                height: 13,
-                colorFilter: ColorFilter.mode(
-                  AppColors.textMuted,
-                  BlendMode.srcIn,
-                ),
-              ),
-            _ => _toolStepIcon(tool, input),
+            _ => BaoStepIcon(baoStepIconKind(kind, tool: tool, status: status)),
           });
     // A file read or edit shows only its name: the whole path on hover.
     if ((kind == ToolKind.read || kind == ToolKind.edit) && path != null) {
