@@ -29,6 +29,9 @@
 #ifndef Arch
   #define Arch "x64"
 #endif
+#ifndef Personal
+  #define Personal ""
+#endif
 #if Arch == "arm64"
   #define ArchSuffix "-arm64"
 #else
@@ -56,7 +59,7 @@ DefaultDirName={autopf}\BaoCode
 DefaultGroupName=BaoCode
 UninstallDisplayName=BaoCode
 UninstallDisplayIcon={app}\baocode.exe
-OutputBaseFilename=BaoCode-{#VersionNumber}-setup{#ArchSuffix}{#Edition}
+OutputBaseFilename=BaoCode-{#VersionNumber}-setup{#ArchSuffix}{#Personal}{#Edition}
 OutputDir={#OutDir}
 ; What Explorer shows for the installer itself. Windows wants four numbers,
 ; where pubspec's version has three.

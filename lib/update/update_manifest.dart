@@ -12,8 +12,30 @@ const defaultManifestUrl = 'https://dl.baocode.dev/releases/latest.json';
 /// try a release before it is published (a local server's, say).
 const manifestUrlVariable = 'BAOCODE_UPDATE_URL';
 
-/// A manifest that cannot be used: not JSON, a field missing or wrong, a
-/// download not on baocode.dev.
+/// Resolves the manifest URL, preferring a runtime override, then a build URL.
+/// A release without an override uses the official URL; an unconfigured debug
+/// build has updates disabled to avoid replacing its build directory.
+Uri? resolveUpdateManifestUrl({
+  required String? runtimeUrl,
+  required String buildUrl,
+  required bool releaseMode,
+}) {
+  final runtime = runtimeUrl?.trim() ?? '';
+  final configured = runtime.isNotEmpty ? runtime : buildUrl.trim();
+  if (configured.isEmpty) {
+    return releaseMode ? Uri.parse(defaultManifestUrl) : null;
+  }
+  final uri = Uri.tryParse(configured);
+  if (uri == null ||
+      (uri.scheme != 'https' && uri.scheme != 'http') ||
+      uri.host.isEmpty) {
+    return null;
+  }
+  return uri;
+}
+
+/// A manifest that cannot be used: not JSON, a field missing or wrong, or a
+/// download outside the allowed origin.
 class UpdateManifestException implements Exception {
   const UpdateManifestException(this.message);
 

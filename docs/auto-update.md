@@ -569,3 +569,19 @@ flutter test test/update
 - **拒绝 UAC 之后**：应用已经退出，需要用户手动重新打开（下次启动会再提示更新）。
 - **macOS 的 /Applications 归 root 所有时**：当前用户能改名 .app 但删不掉旧版本的内容时，`.baocode-old` 可能会残留。
 - **服务端还没准备**：R2 存储桶、`dl.baocode.dev`、GitHub 的 `release` 环境，见 [release.md 第 7 节](release.md#7-第一次发布前的准备)。
+
+## 自用 Windows 自动更新通道
+
+`personal/step-fold-tree-update` 增加了 Windows x64 自用通道：使用 fork 的公开 GitHub Release 托管版本化安装包和 `latest.json`，使用独立 Ed25519 私钥签名。此通道不修改官方 `release.yml`，也不改变 `feat/step-fold-tree` PR 分支。
+
+分支约定：更新通道代码、脚本和测试保留在 `personal/step-fold-tree-update`。工作流固定检出该个人分支，并使用本次检出的提交 SHA 作为补丁 HEAD，避免运行中分支更新导致代码和补丁不一致。GitHub 的定时任务仅在默认分支运行，手动触发也要求默认分支存在该工作流；启用前须将同一份 `.github/workflows/personal-update.yml` 单独同步到 fork 默认分支作为入口，并在 fork 的 Actions 页面启用工作流。无需将个人功能代码或辅助脚本合并到默认分支，也不改上游 PR 分支；仅把 YAML 保留在个人分支不会启用定时检查。
+
+首次启用前，在 fork 仓库 Actions variables 配置 `PERSONAL_UPDATE_PUBLIC_KEY`（base64 公钥），在 Actions secrets 配置 `PERSONAL_UPDATE_SIGNING_KEY`（base64 私钥种子）。两者须匹配。私钥只由仓库所有者在受信任环境生成，不得提交到仓库或写入日志。工作流每天定时检查，也可在 Actions 手动触发；输入稳定上游 `vX.Y.Z` tag 可指定基线，留空则读取上游最新正式 Release。它把个人提交作为补丁重放到临时目录，冲突即失败，不改工作区分支。
+
+发布用 fork Release tag `personal-latest`。客户端清单 URL 是 `https://github.com/226961/baocode-fork/releases/download/personal-latest/latest.json`。每个安装包按版本命名，工作流先上传包、最后覆盖 `latest.json`。个人版本沿用上游 marketing version，build number 固定为“上游正式版 build + 1 + 固定个人补丁提交数”，同样输入重复构建得到相同版本；构建时检查 `pubspec.yaml` 与 `lib/update/version.dart` 一致。客户端仅对配置了 `BAOCODE_UPDATE_URL` 的个人版本增加唯一 cache-busting query 并发送 `Cache-Control: no-cache`、`Pragma: no-cache`；GitHub/CDN 的中间缓存仍不可由客户端完全控制。
+
+个人安装包沿用官方 AppId、默认目录和卸载身份，会覆盖官方安装。它没有 Authenticode 签名，浏览器下载后 Windows 可能显示 Mark of the Web / SmartScreen 警告。不要绕过系统防护；运行前核对来源是本 fork 的 Release 及对应版本资产。Ed25519 只校验应用更新下载，不提供 Windows 发布者身份。
+
+回滚清单只能阻止尚未更新的客户端继续获取坏版本，客户端拒绝低于当前版本的更新。源码中没有经过验证的 Inno Setup 全局降级开关，因此已更新到坏版本时按保守路径处理：在 Windows“已安装的应用”卸载当前版本，再安装保留的旧版本化安装包。卸载可能移除安装目录和快捷方式；应用数据位于独立数据目录，但操作前仍应备份重要数据，不要清理数据目录。签名私钥泄露时应停止发布、撤销 Secret 并轮换密钥；旧客户端不信任新公钥，需发布内置新公钥并由新密钥签名的全量安装包，用户手动卸载重装，不能安全地自动过渡。
+
+在 Windows 工具链环境可运行 `bash tool/replay_personal_patches.sh <固定上游基线> <个人补丁 HEAD> <目标上游正式 tag> <新临时目录>` 做本地重放 dry-run；冲突目录保留以供查看，成功后由操作者清理。`tool/personal_release_version.dart <上游完整版本> <个人提交数>` 会写入版本文件，只能在新建的临时重放目录运行。更新/清单/安装器和折叠图标测试按项目现有对应测试文件定向执行，不跑全量测试。

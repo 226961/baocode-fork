@@ -203,6 +203,12 @@ void main() {
         isNotNull,
       );
       expect(
+        at('http://127.0.0.1:8080/x.exe?baocode-cache-bust=123').assetFor(
+          'windows-x64',
+        ),
+        isNotNull,
+      );
+      expect(
         at('https://baocode.dev/x.exe').assetFor('windows-x64'),
         isNotNull,
       );

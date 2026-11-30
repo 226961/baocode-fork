@@ -12,14 +12,15 @@ import 'version.dart';
 
 /// What updates the app where it runs: the platform's download, and what
 /// installs it. Null where there are none: not macOS, Windows or Linux, or a
-/// debug build (which would replace the build folder's app), unless
-/// [manifestUrlVariable] points at a manifest to try.
+/// debug build (which would replace the build folder's app), unless a
+/// manifest URL is configured at runtime or build time.
 PlatformUpdates? platformUpdates({required String updatesDirectory}) {
   final environment = Platform.environment;
-  final override = environment[manifestUrlVariable]?.trim() ?? '';
-  if (!kReleaseMode && override.isEmpty) return null;
-  final manifestUrl = Uri.tryParse(
-    override.isEmpty ? defaultManifestUrl : override,
+  const buildOverride = String.fromEnvironment(manifestUrlVariable);
+  final manifestUrl = resolveUpdateManifestUrl(
+    runtimeUrl: environment[manifestUrlVariable],
+    buildUrl: buildOverride,
+    releaseMode: kReleaseMode,
   );
   if (manifestUrl == null) return null;
   final executable = Platform.resolvedExecutable;
@@ -64,6 +65,8 @@ PlatformUpdates? platformUpdates({required String updatesDirectory}) {
     backend: IoUpdateBackend(
       directory: updatesDirectory,
       userAgent: 'BaoCode/$currentAppVersion ($edition)',
+      bustManifestCache: buildOverride.trim().isNotEmpty ||
+          (environment[manifestUrlVariable]?.trim().isNotEmpty ?? false),
     ),
     installer: installer,
   );

@@ -23,6 +23,7 @@ class IoUpdateBackend implements UpdateBackend {
     this.userAgent = 'BaoCode',
     this.publicKey = updatePublicKey,
     this.timeout = const Duration(seconds: 30),
+    this.bustManifestCache = false,
   }) : _client = client ?? HttpClient.new;
 
   /// `updates/` in the data folder.
@@ -33,6 +34,9 @@ class IoUpdateBackend implements UpdateBackend {
   /// What releases are signed with (base64), as [UpdateSignature] checks.
   final String publicKey;
 
+  /// Whether mutable personal manifests require a unique URL on each request.
+  final bool bustManifestCache;
+
   /// For connecting, and for a response that stops sending.
   final Duration timeout;
 
@@ -40,6 +44,17 @@ class IoUpdateBackend implements UpdateBackend {
 
   /// A manifest is a few kilobytes; anything near this is not one.
   static const maxManifestBytes = 1 << 20;
+
+  @visibleForTesting
+  static Uri uncachedManifestUrl(Uri url, {required DateTime now}) =>
+      _uncachedManifestUrl(url, now);
+
+  static Uri _uncachedManifestUrl(Uri url, [DateTime? now]) {
+    final query = Map<String, String>.from(url.queryParameters)
+      ..['baocode-cache-bust'] =
+          '${(now ?? DateTime.now()).microsecondsSinceEpoch}';
+    return url.replace(queryParameters: query);
+  }
 
   HttpClient _newClient() => _client()
     ..connectionTimeout = timeout
@@ -49,8 +64,16 @@ class IoUpdateBackend implements UpdateBackend {
   Future<String> fetchManifest(Uri url) async {
     final client = _newClient();
     try {
-      final request = await client.getUrl(url).timeout(timeout);
+      final request = await client
+          .getUrl(
+            bustManifestCache ? _uncachedManifestUrl(url) : url,
+          )
+          .timeout(timeout);
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      if (bustManifestCache) {
+        request.headers.set(HttpHeaders.cacheControlHeader, 'no-cache');
+        request.headers.set(HttpHeaders.pragmaHeader, 'no-cache');
+      }
       final response = await request.close().timeout(timeout);
       if (response.statusCode != HttpStatus.ok) {
         await response.drain<void>();

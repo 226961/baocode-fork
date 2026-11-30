@@ -19,6 +19,9 @@
 //   dart run tool/build_windows.dart --patched-engine
 //                                                  put in tool/engine's
 //                                                  flutter_windows.dll (x64)
+//   dart run tool/build_windows.dart --personal     a signed self-use build
+//                                                  (BAOCODE_UPDATE_URL and
+//                                                  BAOCODE_UPDATE_PUBLIC_KEY)
 //   dart run tool/build_windows.dart --channel      the channel build
 //                                                  (BAOCODE_CHANNEL;
 //                                                  lib/channel/), its
@@ -154,9 +157,19 @@ Future<void> main(List<String> arguments) async {
     _fail('--arch is x64 or arm64, not $arch.');
   }
   final patchedEngine = arguments.contains('--patched-engine');
+  const updatePublicKey = String.fromEnvironment('BAOCODE_UPDATE_PUBLIC_KEY');
+  const updateUrl = String.fromEnvironment('BAOCODE_UPDATE_URL');
+  final personalEdition = arguments.contains('--personal');
   // No patched engine built for arm64.
   if (patchedEngine && arch != 'x64') {
     _fail('There is no patched engine built for $arch.');
+  }
+
+  if (personalEdition && (updatePublicKey.isEmpty || updateUrl.isEmpty)) {
+    _fail(
+      'A personal build requires BAOCODE_UPDATE_PUBLIC_KEY and '
+      'BAOCODE_UPDATE_URL as --define values.',
+    );
   }
 
   // The script lives in tool/, so the repository is one level above it.
@@ -164,6 +177,10 @@ Future<void> main(List<String> arguments) async {
   final bundle = Directory('${root.path}\\${_bundleRelative(arch)}');
   final installers = Directory('${root.path}\\$_installersRelative');
   final version = _readVersion(File('${root.path}\\pubspec.yaml'));
+  _checkAppVersion(
+    File('${root.path}\\lib\\update\\version.dart'),
+    version.full,
+  );
 
   if (!skipBuild) {
     _step(
@@ -177,6 +194,10 @@ Future<void> main(List<String> arguments) async {
       'windows',
       '--release',
       if (channel) '--dart-define=BAOCODE_CHANNEL=true',
+      if (personalEdition)
+        '--dart-define=BAOCODE_UPDATE_PUBLIC_KEY=$updatePublicKey',
+      if (personalEdition) '--dart-define=BAOCODE_UPDATE_URL=$updateUrl',
+      if (personalEdition) '--dart-define=BAOCODE_PERSONAL_EDITION=true',
       // Not --split-debug-info, which would also leave the app's stack
       // traces (errors.log) unnamed, as offsets.
       '--extra-gen-snapshot-options=--save-debugging-info='
@@ -255,6 +276,7 @@ Future<void> main(List<String> arguments) async {
     '/DAppVersion=${version.full}',
     '/DOutDir=${installers.path}',
     '/DArch=$arch',
+    if (personalEdition) '/DPersonal=-personal',
     if (channel) '/DEdition=-channel',
     '${root.path}\\tool\\baocode.iss',
   ], root.path);
@@ -277,8 +299,13 @@ Future<void> main(List<String> arguments) async {
   _step('Done');
   final installer = File(
     '${installers.path}\\BaoCode-${version.marketing}-setup'
-    '${arch == 'x64' ? '' : '-$arch'}${channel ? '-channel' : ''}.exe',
+    '${arch == 'x64' ? '' : '-$arch'}'
+    '${personalEdition ? '-personal' : ''}'
+    '${channel ? '-channel' : ''}.exe',
   );
+  if (!installer.existsSync()) {
+    _fail('Inno Setup did not create the expected installer: ${installer.path}');
+  }
   for (final file in [installer, ...servers]) {
     if (!file.existsSync()) continue;
     final mb = (file.lengthSync() / (1024 * 1024)).toStringAsFixed(1);
@@ -323,6 +350,21 @@ Future<void> main(List<String> arguments) async {
     marketing: plus < 0 ? full : full.substring(0, plus),
     build: plus < 0 ? '0' : full.substring(plus + 1),
   );
+}
+
+/// Stops unless [version.dart] declares the same version as pubspec.
+void _checkAppVersion(File source, String version) {
+  final text = source.readAsStringSync();
+  final match = RegExp(
+    r"^const appVersionString = '(\S+)';",
+    multiLine: true,
+  ).firstMatch(text);
+  if (match?.group(1) != version) {
+    _fail(
+      '${source.path} says ${match?.group(1) ?? '(missing)'}, '
+      'pubspec.yaml says $version.',
+    );
+  }
 }
 
 /// Stops unless [directory] holds every one of [required].

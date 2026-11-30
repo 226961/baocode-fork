@@ -1,0 +1,323 @@
+name: Personal Windows update
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      upstream_tag:
+        description: Upstream release tag to build (empty means latest)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-update
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.47.5
+  PERSONAL_TAG: personal-latest
+  PERSONAL_PATCH_BASE: v2.0.11
+  PERSONAL_UPDATE_URL: https://github.com/226961/baocode-fork/releases/download/personal-latest/latest.json
+  PERSONAL_RELEASES_BASE: https://github.com/226961/baocode-fork/releases/download
+  PERSONAL_PUBLIC_KEY: ${{ vars.PERSONAL_UPDATE_PUBLIC_KEY }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: personal/step-fold-tree-update
+
+      - name: Resolve upstream release and fixed patch base
+        id: upstream
+        shell: pwsh
+        env:
+          REQUESTED_TAG: ${{ inputs.upstream_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:REQUESTED_TAG
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            $tag = gh api repos/baocode-dev/baocode/releases/latest --jq .tag_name
+            if ($LASTEXITCODE -ne 0) { throw 'Could not read the latest upstream release.' }
+            $tag = $tag.Trim()
+          }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "Not a stable upstream release tag: ${tag}"
+          }
+
+          git remote add upstream https://github.com/baocode-dev/baocode.git
+          if ($LASTEXITCODE -ne 0) { throw 'Could not add the upstream remote.' }
+          $refspecs = @("refs/tags/${tag}:refs/tags/${tag}")
+          if ($tag -ne $env:PERSONAL_PATCH_BASE) {
+            $refspecs += "refs/tags/${env:PERSONAL_PATCH_BASE}:refs/tags/${env:PERSONAL_PATCH_BASE}"
+          }
+          git fetch --no-tags upstream @refspecs
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the selected upstream tags.' }
+
+          $tagCommit = (git rev-parse --verify --quiet "${tag}^{commit}")
+          if ($LASTEXITCODE -ne 0) { throw 'The selected upstream tag is not a commit.' }
+          $patchBase = (git rev-parse --verify --quiet "${env:PERSONAL_PATCH_BASE}^{commit}")
+          if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the fixed personal patch base.' }
+          git merge-base --is-ancestor $patchBase $tagCommit
+          if ($LASTEXITCODE -ne 0) { throw 'The selected release must descend from the fixed patch base.' }
+
+          # 固定使用本次检出的提交，避免运行中分支更新导致脚本与补丁不一致。
+          $patchHead = (git rev-parse --verify --quiet 'HEAD^{commit}')
+          if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the checked-out personal commit.' }
+          git merge-base --is-ancestor $patchBase $patchHead
+          if ($LASTEXITCODE -ne 0) { throw 'The personal branch must descend from the fixed patch base.' }
+          $merges = git rev-list --merges "${patchBase}..${patchHead}"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not validate personal patch history.' }
+          if ($merges) { throw 'The personal patch series must be linear.' }
+          $patchCount = [int](git rev-list --count "${patchBase}..${patchHead}")
+          if ($LASTEXITCODE -ne 0 -or $patchCount -le 0) {
+            throw 'The personal patch branch must contain commits after the fixed base.'
+          }
+
+          $tagPubspec = git show "${tag}:pubspec.yaml"
+          if ($LASTEXITCODE -ne 0) { throw "Cannot read upstream pubspec.yaml for ${tag}." }
+          $tagVersionLine = $tagPubspec | Select-String '^version:' | Select-Object -First 1
+          if (-not $tagVersionLine -or $tagVersionLine.Line -notmatch '^version:\s*(\d+\.\d+\.\d+\+\d+)\s*$') {
+            throw "The upstream release ${tag} has no stable version with a build number."
+          }
+          $upstreamVersion = $Matches[1]
+
+          $basePubspec = git show "${patchBase}:pubspec.yaml"
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read the fixed patch base pubspec.yaml.' }
+          $baseVersionLine = $basePubspec | Select-String '^version:' | Select-Object -First 1
+          if (-not $baseVersionLine -or $baseVersionLine.Line -notmatch '^version:\s*(\d+\.\d+\.\d+\+\d+)\s*$') {
+            throw 'The fixed patch base has no stable version with a build number.'
+          }
+          $patchBaseVersion = $Matches[1]
+          $versionParts = $upstreamVersion -split '\+'
+          $baseVersionParts = $patchBaseVersion -split '\+'
+          $expectedBuild = [Math]::Max([int]$versionParts[1], [int]$baseVersionParts[1]) + 1 + $patchCount
+          $expectedPersonalVersion = "$($versionParts[0])+$expectedBuild"
+
+          if ([string]::IsNullOrWhiteSpace($env:PERSONAL_PUBLIC_KEY)) {
+            throw 'PERSONAL_UPDATE_PUBLIC_KEY repository variable is missing.'
+          }
+
+          $builder = [System.UriBuilder]::new($env:PERSONAL_UPDATE_URL)
+          $query = $builder.Query.TrimStart('?')
+          $check = "check=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())"
+          $builder.Query = if ($query) { "$query&$check" } else { $check }
+          # Release 资产可能以二进制响应返回；落盘后按 UTF-8 读取 JSON。
+          $currentManifest = Join-Path $env:RUNNER_TEMP 'personal-current.json'
+          $response = Invoke-WebRequest -Uri $builder.Uri -SkipHttpErrorCheck -OutFile $currentManifest -PassThru -Headers @{
+            'Cache-Control' = 'no-cache'
+            Pragma = 'no-cache'
+          }
+          $skip = $false
+          if ([int]$response.StatusCode -eq 200) {
+            $current = (Get-Content -LiteralPath $currentManifest -Raw -Encoding utf8 | ConvertFrom-Json).version
+            if ($current -notmatch '^\d+\.\d+\.\d+\+\d+$') {
+              throw "The published personal manifest has an invalid version: ${current}"
+            }
+            $currentParts = $current -split '\+'
+            $currentMarketing = [version]$currentParts[0]
+            $targetMarketing = [version]$versionParts[0]
+            if ($currentMarketing -gt $targetMarketing -or
+                ($currentMarketing -eq $targetMarketing -and [int]$currentParts[1] -gt $expectedBuild)) {
+              throw "Published personal version ${current} is newer than ${expectedPersonalVersion}."
+            }
+            $skip = $current -eq $expectedPersonalVersion
+          } elseif ([int]$response.StatusCode -ne 404) {
+            throw "Could not check the published manifest (HTTP $($response.StatusCode))."
+          }
+
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$upstreamVersion" >> $env:GITHUB_OUTPUT
+          "patch_base=$patchBase" >> $env:GITHUB_OUTPUT
+          "patch_base_version=$patchBaseVersion" >> $env:GITHUB_OUTPUT
+          "patch_head=$patchHead" >> $env:GITHUB_OUTPUT
+          "patch_count=$patchCount" >> $env:GITHUB_OUTPUT
+          "personal_version=$expectedPersonalVersion" >> $env:GITHUB_OUTPUT
+          "skip=$($skip.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+      - name: Skip an already published deterministic build
+        if: steps.upstream.outputs.skip == 'true'
+        shell: pwsh
+        run: Write-Host 'The deterministic personal build for this upstream release is already published.'
+
+      - name: Replay personal patches
+        if: steps.upstream.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          PATCH_BASE: ${{ steps.upstream.outputs.patch_base }}
+          PATCH_HEAD: ${{ steps.upstream.outputs.patch_head }}
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $replay = Join-Path $env:RUNNER_TEMP 'personal-replay'
+          bash tool/replay_personal_patches.sh $env:PATCH_BASE $env:PATCH_HEAD $env:UPSTREAM_TAG $replay
+          if ($LASTEXITCODE -ne 0) {
+            "Patch replay failed for $env:UPSTREAM_TAG; inspect runner temp replay output." >> $env:GITHUB_STEP_SUMMARY
+            throw 'Personal patch replay failed.'
+          }
+
+      - name: Set up Flutter
+        if: steps.upstream.outputs.skip != 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Set up Rust for the replayed source
+        if: steps.upstream.outputs.skip != 'true'
+        uses: ./.github/actions/setup-rust
+        with:
+          dir: ${{ runner.temp }}/personal-replay/packages/bao_iroh/rust
+
+      - name: Install Inno Setup
+        if: steps.upstream.outputs.skip != 'true'
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Calculate version, test, and build installer
+        if: steps.upstream.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          UPSTREAM_VERSION: ${{ steps.upstream.outputs.version }}
+          PATCH_BASE_VERSION: ${{ steps.upstream.outputs.patch_base_version }}
+          PATCH_COUNT: ${{ steps.upstream.outputs.patch_count }}
+          PERSONAL_VERSION: ${{ steps.upstream.outputs.personal_version }}
+          PERSONAL_URL: ${{ env.PERSONAL_UPDATE_URL }}
+          PERSONAL_KEY: ${{ env.PERSONAL_PUBLIC_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # 检查每个原生命令的退出码，避免测试失败被后续成功命令掩盖。
+          function Invoke-CheckedNative {
+            param([string]$Program, [string[]]$Arguments)
+            & $Program @Arguments
+            $exitCode = $LASTEXITCODE
+            if ($exitCode -ne 0) { throw "$Program failed with exit code $exitCode." }
+          }
+
+          $replay = Join-Path $env:RUNNER_TEMP 'personal-replay'
+          Push-Location $replay
+          try {
+            Invoke-CheckedNative 'flutter' @('pub', 'get')
+            Invoke-CheckedNative 'dart' @('run', 'tool/personal_release_version.dart', $env:UPSTREAM_VERSION, $env:PATCH_BASE_VERSION, $env:PATCH_COUNT)
+
+            $versionLine = Get-Content -LiteralPath 'pubspec.yaml' | Select-String '^version:' | Select-Object -First 1
+            if (-not $versionLine -or $versionLine.Line -notmatch '^version:\s*(\d+\.\d+\.\d+\+\d+)\s*$') {
+              throw 'The generated pubspec version is invalid.'
+            }
+            $version = $Matches[1]
+            if ($version -ne $env:PERSONAL_VERSION) {
+              throw "Generated personal version $version differs from the expected version."
+            }
+            $sourceVersionLine = Get-Content -LiteralPath 'lib/update/version.dart' | Select-String '^const appVersionString' | Select-Object -First 1
+            if (-not $sourceVersionLine -or $sourceVersionLine.Line -notmatch "^const appVersionString = '$([regex]::Escape($version))';$") {
+              throw 'pubspec.yaml and lib/update/version.dart do not match.'
+            }
+
+            Invoke-CheckedNative 'flutter' @('test', 'test/update/installer_test.dart', 'test/update/update_io_test.dart', 'test/update/update_manifest_test.dart', 'test/update/update_signature_test.dart', 'test/update/version_test.dart', 'test/tool/personal_release_version_test.dart', 'test/chat/fold_view_test.dart')
+            $buildArguments = @(
+              'run',
+              "-DBAOCODE_UPDATE_URL=$env:PERSONAL_URL",
+              "-DBAOCODE_UPDATE_PUBLIC_KEY=$env:PERSONAL_KEY",
+              'tool/build_windows.dart',
+              '--arch', 'x64',
+              '--remote-release', 'latest',
+              '--personal'
+            )
+            Invoke-CheckedNative 'dart' $buildArguments
+
+            # 用完整版本命名，安装包留在原目录供签名和发布共用。
+            $builtInstaller = @(Get-ChildItem -LiteralPath 'build/installers' -Filter 'BaoCode-*-setup-personal.exe' -File)
+            if ($builtInstaller.Count -ne 1) { throw 'Expected exactly one personal installer.' }
+            Rename-Item -LiteralPath $builtInstaller[0].FullName -NewName "BaoCode-$version-setup-personal.exe"
+          } finally {
+            Pop-Location
+          }
+
+      - name: Sign personal update manifest
+        if: steps.upstream.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          SIGNING_KEY: ${{ secrets.PERSONAL_UPDATE_SIGNING_KEY }}
+          PERSONAL_KEY: ${{ env.PERSONAL_PUBLIC_KEY }}
+          PERSONAL_TAG: ${{ env.PERSONAL_TAG }}
+          PERSONAL_RELEASES_BASE: ${{ env.PERSONAL_RELEASES_BASE }}
+          PERSONAL_VERSION: ${{ steps.upstream.outputs.personal_version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:SIGNING_KEY)) { throw 'PERSONAL_UPDATE_SIGNING_KEY is not configured.' }
+          $installerName = "BaoCode-${env:PERSONAL_VERSION}-setup-personal.exe"
+          $installer = Join-Path 'build/installers' $installerName
+          $replay = Join-Path $env:RUNNER_TEMP 'personal-replay'
+          $keyPath = Join-Path $env:RUNNER_TEMP 'personal-update.key'
+          $keyEncoding = [System.Text.UTF8Encoding]::new($false)
+          try {
+            [System.IO.File]::WriteAllText($keyPath, $env:SIGNING_KEY, $keyEncoding)
+            Push-Location $replay
+            try {
+              $env:BAOCODE_UPDATE_SIGNING_KEY = $keyPath
+              $env:BAOCODE_RELEASES_BASE = $env:PERSONAL_RELEASES_BASE
+              & dart run "-DBAOCODE_UPDATE_PUBLIC_KEY=$env:PERSONAL_KEY" tool/release_manifest.dart --windows $installer --release-tag $env:PERSONAL_TAG --manifest build/installers/latest.json
+              if ($LASTEXITCODE -ne 0) { throw 'Manifest signing failed.' }
+
+              $actualKey = & dart run "-DBAOCODE_UPDATE_PUBLIC_KEY=$env:PERSONAL_KEY" tool/release_manifest.dart --public-key
+              if ($LASTEXITCODE -ne 0) { throw 'Could not verify the configured signing key.' }
+              if ($actualKey.Trim() -ne $env:PERSONAL_KEY) { throw 'Signing key and configured public key do not match.' }
+            } finally {
+              Pop-Location
+            }
+          } finally {
+            Remove-Item -LiteralPath $keyPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Publish versioned installer then latest manifest
+        if: steps.upstream.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PERSONAL_TAG: ${{ env.PERSONAL_TAG }}
+          PERSONAL_UPDATE_URL: ${{ env.PERSONAL_UPDATE_URL }}
+          PERSONAL_VERSION: ${{ steps.upstream.outputs.personal_version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $replay = Join-Path $env:RUNNER_TEMP 'personal-replay'
+          $installerName = "BaoCode-$env:PERSONAL_VERSION-setup-personal.exe"
+          $installer = Join-Path $replay "build/installers/$installerName"
+          $manifest = Join-Path $replay 'build/installers/latest.json'
+          if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Missing installer: $installer" }
+          if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { throw "Missing signed manifest: $manifest" }
+
+          & gh release view $env:PERSONAL_TAG *> $null
+          if ($LASTEXITCODE -ne 0) {
+            & gh release create $env:PERSONAL_TAG --title 'Personal update channel' --notes 'Self-use Windows x64 build' --latest=false --prerelease
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the personal update release.' }
+          }
+
+          & gh release upload $env:PERSONAL_TAG $installer --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Could not upload the versioned installer.' }
+          & gh release upload $env:PERSONAL_TAG $manifest --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Could not upload latest.json.' }
+
+          $builder = [System.UriBuilder]::new($env:PERSONAL_UPDATE_URL)
+          $query = $builder.Query.TrimStart('?')
+          $verify = "verify=$([guid]::NewGuid().ToString('N'))"
+          $builder.Query = if ($query) { "$query&$verify" } else { $verify }
+          $servedManifest = Join-Path $env:RUNNER_TEMP 'served-latest.json'
+          Invoke-WebRequest -Uri $builder.Uri -OutFile $servedManifest -Headers @{
+            'Cache-Control' = 'no-cache'
+            Pragma = 'no-cache'
+          }
+          $expectedHash = (Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash
+          $servedHash = (Get-FileHash -LiteralPath $servedManifest -Algorithm SHA256).Hash
+          if ($servedHash -ne $expectedHash) { throw 'The published latest.json differs from the signed manifest.' }
+          $servedVersion = (Get-Content -LiteralPath $servedManifest -Raw | ConvertFrom-Json).version
+          if ($servedVersion -ne $env:PERSONAL_VERSION) { throw "Published manifest version $servedVersion does not match $env:PERSONAL_VERSION." }
