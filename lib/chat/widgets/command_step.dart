@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'bao_step_icons.dart';
 import '../../l10n/l10n.dart';
 import '../../sidebar/sidebar_menu.dart';
 import '../../theme/app_theme.dart';
 import '../chat_models.dart';
 import '../floating/floating_placement.dart';
+import '../step_folds.dart' show StepAction, commandAction;
 import 'hover_builder.dart';
 import 'shell_highlight.dart';
 import 'step_header.dart';
@@ -65,20 +67,62 @@ class CommandStep extends StatelessWidget {
         : strings.toolRan;
   }
 
+  /// 命令失败或超时后缀文案：输出包含 timed out 时显示超时，否则显示失败。
+  static String? failureDetail(
+    CommandStatus status,
+    String output, {
+    required bool background,
+    AppLocalizations? l10n,
+  }) {
+    if (background || status != CommandStatus.failed) return null;
+    final strings = l10n ?? englishLocalizations;
+    final timedOut = RegExp(
+      r'timed?\s*out|超时',
+      caseSensitive: false,
+    ).hasMatch(output);
+    return timedOut ? strings.networkFailureTimeout : strings.mcpFailed;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Rendered once opened: most steps stay closed.
     final printed = expanded ? terminalOutput(output) : null;
+    final inTree = StepTreeScope.of(context);
+    final l10n = context.l10n;
+    final failure = failureDetail(
+      status,
+      output,
+      background: background,
+      l10n: l10n,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         StepHeader(
-          verb: verb(status, background: background, l10n: context.l10n),
+          verb: inTree ? '' : verb(status, background: background, l10n: l10n),
           object: title(command, description),
-          detail: background ? context.l10n.commandInBackground : null,
+          detail: background
+              ? l10n.commandInBackground
+              : (failure == null ? null : '· $failure'),
+          detailStyle: failure == null
+              ? null
+              : TextStyle(color: BaoStepIcon.errorColor),
           running: _running,
           expanded: expanded,
           onToggle: _opens ? onToggle : null,
+          icon: BaoStepIcon(
+            background
+                ? BaoStepIconKind.backgroundCommand
+                : status == CommandStatus.failed
+                ? BaoStepIconKind.failed
+                : switch (commandAction(command)) {
+                    StepAction.read => BaoStepIconKind.read,
+                    StepAction.search => BaoStepIconKind.search,
+                    StepAction.list => BaoStepIconKind.listDir,
+                    _ => BaoStepIconKind.command,
+                  },
+          ),
         ),
         if (expanded && _opens)
           StepBody(

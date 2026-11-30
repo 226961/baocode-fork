@@ -190,10 +190,12 @@ class ToolCallRow extends StatelessWidget {
         }
       }
     }
+    final l10n = context.l10n;
+    final inTree = StepTreeScope.of(context);
     final files = FileOpenScope.maybeOf(context);
     final file = _file(files);
     final todo = kind == ToolKind.todo
-        ? todoStep(tool, input, target, output: output, l10n: context.l10n)
+        ? todoStep(tool, input, target, output: output, l10n: l10n)
         : null;
     final localized = todo == null
         ? localizedToolStep(
@@ -201,7 +203,7 @@ class ToolCallRow extends StatelessWidget {
             input,
             target,
             status: status,
-            l10n: context.l10n,
+            l10n: l10n,
           )
         : null;
     final isWebSearch =
@@ -227,19 +229,46 @@ class ToolCallRow extends StatelessWidget {
               if (hasImages) StepThumbnails(images: _images, shown: !expanded),
             ],
           );
+    final baseVerb =
+        localized?.verb ??
+        todo?.verb ??
+        label ??
+        toolVerb(kind, status: status, l10n: l10n);
+    final baseObject = localized?.object ?? todo?.object ?? target;
+    final compactInTree =
+        inTree &&
+        baseObject.isNotEmpty &&
+        todo == null &&
+        kind != ToolKind.mcp &&
+        switch (kind) {
+          ToolKind.read ||
+          ToolKind.grep ||
+          ToolKind.listDir ||
+          ToolKind.search ||
+          ToolKind.web => true,
+          ToolKind.other
+              when label == 'Used skill' || label == 'Using skill' =>
+            true,
+          _ => false,
+        };
+    final baseDetail = todo?.detail ?? detail;
+    final failed = status == ToolStatus.failed;
+    final headerDetail = failed
+        ? [
+            if (baseDetail case final d? when d.isNotEmpty) d,
+            '· ${l10n.mcpFailed}',
+          ].join(' ')
+        : baseDetail;
     Widget buildHeader(Widget? icon) => StepHeader(
-      verb:
-          localized?.verb ??
-          todo?.verb ??
-          label ??
-          toolVerb(kind, status: status, l10n: context.l10n),
-      object: localized?.object ?? todo?.object ?? target,
-      detail: todo?.detail ?? detail,
+      verb: compactInTree ? '' : baseVerb,
+      object: baseObject,
+      detail: headerDetail,
+      detailStyle: failed ? TextStyle(color: BaoStepIcon.errorColor) : null,
       running: _running,
       expanded: expanded,
       onToggle: _opens ? onToggle : null,
       onOpen: file == null ? null : () => files!.onOpen(file),
-      openTooltip: file == null ? null : context.l10n.sidePanelOpenFile,
+      openTooltip: file == null ? null : l10n.sidePanelOpenFile,
       icon: icon,
       trailingGap: 0,
       trailing: trailing,
@@ -249,7 +278,7 @@ class ToolCallRow extends StatelessWidget {
         _ => null,
       },
     );
-    Widget header = fetchSite != null
+    Widget header = fetchSite != null && status != ToolStatus.failed
         ? ListenableBuilder(
             listenable: SiteIcons.current,
             builder: (context, _) {
@@ -283,8 +312,29 @@ class ToolCallRow extends StatelessWidget {
               expanded: expanded,
               live: liveTodo || _running,
             ),
-            ToolKind.web => webSearchGlobe(),
-            _ => BaoStepIcon(baoStepIconKind(kind, tool: tool, status: status)),
+            ToolKind.web when status != ToolStatus.failed => webSearchGlobe(),
+            ToolKind.mcp || ToolKind.search || ToolKind.read
+                when status != ToolStatus.failed &&
+                    (kind == ToolKind.mcp ||
+                        tool == 'ToolSearch' ||
+                        tool == 'McpResource') =>
+              SvgPicture.asset(
+                mcpIcon,
+                width: 13,
+                height: 13,
+                colorFilter: ColorFilter.mode(
+                  AppColors.textMuted,
+                  BlendMode.srcIn,
+                ),
+              ),
+            _ when status == ToolStatus.failed => const BaoStepIcon(
+              BaoStepIconKind.failed,
+            ),
+            _ =>
+              _toolStepIcon(tool, input) ??
+                  BaoStepIcon(
+                    baoStepIconKind(kind, tool: tool, status: status),
+                  ),
           });
     // A file read or edit shows only its name: the whole path on hover.
     if ((kind == ToolKind.read || kind == ToolKind.edit) && path != null) {

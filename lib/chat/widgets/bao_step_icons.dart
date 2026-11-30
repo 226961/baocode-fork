@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../../theme/workbench_theme.dart' show themeColors;
+import '../chat_models.dart';
 
 /// BaoCode 专属步骤图标类型：统一采用 16x16 阶梯切角轮廓，呼应品牌包子图形。
 enum BaoStepIconKind {
@@ -45,14 +46,17 @@ BaoStepIconKind baoStepIconKind(
   required ToolStatus status,
 }) {
   if (status == ToolStatus.failed) return BaoStepIconKind.failed;
+  if (tool == 'ToolSearch' || tool == 'McpResource') {
+    return BaoStepIconKind.mcp;
+  }
   return switch (kind) {
     ToolKind.read => BaoStepIconKind.read,
     ToolKind.search || ToolKind.grep => BaoStepIconKind.search,
     ToolKind.listDir => BaoStepIconKind.listDir,
     ToolKind.mcp => BaoStepIconKind.mcp,
     ToolKind.web || ToolKind.browser => BaoStepIconKind.web,
-    ToolKind.other when tool == 'DefineSubagent' => BaoStepIconKind.skill,
-    _ => BaoStepIconKind.command,
+    ToolKind.command => BaoStepIconKind.command,
+    _ => BaoStepIconKind.skill,
   };
 }
 
@@ -71,7 +75,8 @@ class StepTreeScope extends InheritedWidget {
       false;
 
   @override
-  bool updateShouldNotify(StepTreeScope oldWidget) => inTree != oldWidget.inTree;
+  bool updateShouldNotify(StepTreeScope oldWidget) =>
+      inTree != oldWidget.inTree;
 }
 
 /// 连续步骤展开后左侧对齐父图标中心的 1px 贯穿竖线与统一子项缩进容器。
@@ -163,7 +168,8 @@ class BaoStepIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolved = color ??
+    final resolved =
+        color ??
         switch (kind) {
           BaoStepIconKind.failed => errorColor,
           BaoStepIconKind.backgroundCommand => amberColor,
@@ -179,10 +185,7 @@ class BaoStepIcon extends StatelessWidget {
 }
 
 class _BaoStepIconPainter extends CustomPainter {
-  const _BaoStepIconPainter({
-    required this.kind,
-    required this.color,
-  });
+  const _BaoStepIconPainter({required this.kind, required this.color});
 
   final BaoStepIconKind kind;
   final Color color;
@@ -234,7 +237,11 @@ class _BaoStepIconPainter extends CustomPainter {
           ..lineTo(5.0, 9.8);
         canvas.drawPath(frame, stroke);
         canvas.drawPath(prompt, stroke);
-        canvas.drawLine(const Offset(8.6, 9.8), const Offset(11.0, 9.8), stroke);
+        canvas.drawLine(
+          const Offset(8.6, 9.8),
+          const Offset(11.0, 9.8),
+          stroke,
+        );
 
       case BaoStepIconKind.backgroundCommand:
         final frame = Path()
@@ -268,7 +275,11 @@ class _BaoStepIconPainter extends CustomPainter {
           ..lineTo(12.8, 5.2);
         canvas.drawPath(sheet, stroke);
         canvas.drawPath(fold, stroke);
-        canvas.drawLine(const Offset(5.8, 8.2), const Offset(10.6, 8.2), stroke);
+        canvas.drawLine(
+          const Offset(5.8, 8.2),
+          const Offset(10.6, 8.2),
+          stroke,
+        );
         canvas.drawLine(
           const Offset(5.8, 10.8),
           const Offset(9.2, 10.8),
@@ -327,7 +338,11 @@ class _BaoStepIconPainter extends CustomPainter {
           ..lineTo(9.5, 13.0);
         canvas.drawPath(left, stroke);
         canvas.drawPath(right, stroke);
-        canvas.drawLine(const Offset(6.0, 8.0), const Offset(10.0, 8.0), stroke);
+        canvas.drawLine(
+          const Offset(6.0, 8.0),
+          const Offset(10.0, 8.0),
+          stroke,
+        );
 
       case BaoStepIconKind.web:
         final oct = Path()
@@ -349,7 +364,11 @@ class _BaoStepIconPainter extends CustomPainter {
           ..lineTo(10.4, 8.0)
           ..lineTo(9.2, 13.6);
         canvas.drawPath(oct, stroke);
-        canvas.drawLine(const Offset(2.5, 8.0), const Offset(13.5, 8.0), stroke);
+        canvas.drawLine(
+          const Offset(2.5, 8.0),
+          const Offset(13.5, 8.0),
+          stroke,
+        );
         canvas.drawPath(meridianLeft, stroke);
         canvas.drawPath(meridianRight, stroke);
 
@@ -365,7 +384,11 @@ class _BaoStepIconPainter extends CustomPainter {
           ..lineTo(2.2, 5.0)
           ..close();
         canvas.drawPath(oct, stroke);
-        canvas.drawLine(const Offset(8.0, 5.2), const Offset(8.0, 8.8), stroke);
+        canvas.drawLine(
+          const Offset(8.0, 5.2),
+          const Offset(8.0, 8.8),
+          stroke,
+        );
         canvas.drawRect(const Rect.fromLTWH(7.3, 10.6, 1.4, 1.4), fill);
     }
 

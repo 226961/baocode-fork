@@ -6,6 +6,7 @@ import '../../theme/workbench_theme.dart' show themeColors;
 import '../chat_models.dart';
 import '../step_folds.dart';
 import 'agent_step.dart';
+import 'bao_step_icons.dart';
 import 'content_image.dart';
 import 'step_header.dart';
 import 'web_step_icons.dart';
@@ -113,6 +114,8 @@ class StepsFoldLine extends StatelessWidget {
       onToggle: onToggle,
       child: StepHeader(
         verb: text(tally, l10n: l10n),
+        icon: const BaoStepIcon(BaoStepIconKind.foldSteps),
+        alwaysShowChevron: true,
         expanded: expanded,
         onToggle: onToggle,
         trailingGap: 0,

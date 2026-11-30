@@ -46,6 +46,7 @@ import 'side_panel/file_open.dart';
 import 'steadiness.dart';
 import 'step_folds.dart';
 import 'user_message_style.dart';
+import 'widgets/bao_step_icons.dart';
 import 'widgets/chat_item_view.dart';
 import 'widgets/chat_minimap.dart';
 import 'widgets/edge_fade_mask.dart';
@@ -3924,6 +3925,8 @@ class _ChatHistoryViewState extends State<ChatHistoryView>
     }
     Widget? shown;
     if (row.item) {
+      final stepFold = _folds.stepsAt(index);
+      final inStepTree = stepFold != null && _isFoldOpen(stepFold);
       final view = ChatItemView(
         key: item is LiveStatusItem ? _statusKey : ValueKey(index),
         item: item,
@@ -3951,18 +3954,25 @@ class _ChatHistoryViewState extends State<ChatHistoryView>
         },
         onSetGoal: widget.onSetGoal,
       );
+      final wrapped = inStepTree
+          ? StepTreeRail(
+              topInset: stepFold.start == index ? 2 : 0,
+              bottomInset: _folds.rowEnd(index) >= stepFold.end - 1 ? 2 : 0,
+              child: view,
+            )
+          : view;
       shown = switch (item) {
         // Meanwhile over the item it gave way to.
         LiveStatusItem() when _handoffIndex != null => const SizedBox(
           width: double.infinity,
         ),
-        LiveStatusItem() => view,
+        LiveStatusItem() => wrapped,
         _ => _Appear(
           key: ValueKey(('appear', index)),
           appear: _appearing.contains(index),
           onShown: () => _appearing.remove(index),
           ghost: index == _handoffIndex ? _statusGhost(index) : null,
-          child: view,
+          child: wrapped,
         ),
       };
     }

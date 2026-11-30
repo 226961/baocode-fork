@@ -9,6 +9,7 @@ import 'package:baocode/chat/chat_history_view.dart';
 import 'package:baocode/chat/chat_models.dart';
 import 'package:baocode/chat/chat_session.dart';
 import 'package:baocode/chat/composer/composer_draft.dart';
+import 'package:baocode/chat/widgets/bao_step_icons.dart';
 import 'package:baocode/chat/widgets/fold_line.dart';
 import 'package:baocode/chat/widgets/live_selectable_text.dart';
 import 'package:baocode/theme/app_theme.dart';
@@ -511,6 +512,47 @@ void main() {
       expect(_text('Worked for 40s'), findsOneWidget);
       expect(_text('Initial summary for user.'), findsOneWidget);
       expect(_text('Replied to teammate.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'expanded StepsFoldLine indents child steps along StepTreeRail',
+    (tester) async {
+      await _pump(
+        tester,
+        _Feed(const [
+          UserMessageItem(text: 'Clone repo'),
+          ToolCallItem(
+            kind: ToolKind.other,
+            label: 'Used skill',
+            target: 'lxy-pragmatic-dev',
+          ),
+          TerminalItem(
+            command: 'git clone https://example.com/repo.git',
+            description: 'Clone repository',
+            output: 'Command timed out after 2m',
+            status: CommandStatus.failed,
+          ),
+          AssistantTextItem('Retrying clone.'),
+        ]),
+      );
+
+      expect(find.byType(StepsFoldLine), findsOneWidget);
+      expect(find.byType(StepTreeRail), findsNothing);
+
+      await _toggle(tester, find.byType(StepsFoldLine));
+
+      expect(find.byType(StepTreeRail), findsNWidgets(2));
+      expect(_text('lxy-pragmatic-dev'), findsOneWidget);
+      expect(_text('Used skill'), findsNothing);
+      expect(_text('Clone repository'), findsOneWidget);
+      expect(_text('Timed out'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is BaoStepIcon && w.kind == BaoStepIconKind.failed,
+        ),
+        findsOneWidget,
+      );
     },
   );
 }

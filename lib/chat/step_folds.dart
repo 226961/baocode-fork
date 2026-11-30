@@ -285,7 +285,7 @@ class StepFolds {
 
   /// The last item row [index] shows: of a run of thoughts it starts, the
   /// run's last.
-  int _rowEnd(int index) => switch (_thoughtRuns[index]) {
+  int rowEnd(int index) => switch (_thoughtRuns[index]) {
     final end? => end - 1,
     null => index,
   };
@@ -323,7 +323,7 @@ class StepFolds {
     final shown =
         own &&
         (isOpen(steps) ||
-            (_rowEnd(index) == steps.end - 1 &&
+            (rowEnd(index) == steps.end - 1 &&
                 steps.end == _liveEnd &&
                 isUnderWay(shownAt(index, item))));
     return (work: workLine, steps: stepsLine, item: shown);

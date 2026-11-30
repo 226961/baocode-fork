@@ -33,6 +33,8 @@ class StepHeader extends StatelessWidget {
     this.action,
     this.spans,
     this.bold = false,
+    this.alwaysShowChevron = false,
+    this.detailStyle,
   });
 
   final String verb;
@@ -71,6 +73,12 @@ class StepHeader extends StatelessWidget {
   /// The line in bold, as a title (a summarized thought's, say).
   final bool bold;
 
+  /// Shows the expand/collapse chevron even before hovering (e.g. fold header).
+  final bool alwaysShowChevron;
+
+  /// Overrides [detail]'s style (e.g. error color when timed out or failed).
+  final TextStyle? detailStyle;
+
   /// Its text's size, as steps read.
   static const fontSize = 13.0;
 
@@ -101,16 +109,17 @@ class StepHeader extends StatelessWidget {
         : Text.rich(
             TextSpan(
               children: [
-                TextSpan(
-                  text: verb,
-                  style: TextStyle(color: AppColors.text),
-                ),
+                if (verb.isNotEmpty)
+                  TextSpan(
+                    text: verb,
+                    style: TextStyle(color: AppColors.text),
+                  ),
                 if (object.isNotEmpty)
                   TextSpan(text: verb.isEmpty ? object : ' $object'),
                 if (detail case final detail? when detail.isNotEmpty)
                   TextSpan(
                     text: ' $detail',
-                    style: TextStyle(color: AppColors.textFaint),
+                    style: detailStyle ?? TextStyle(color: AppColors.textFaint),
                   ),
               ],
             ),
@@ -153,7 +162,8 @@ class StepHeader extends StatelessWidget {
                 ),
               ),
             ],
-            if (toggle != null && (hovered || expanded)) ...[
+            if (toggle != null &&
+                (alwaysShowChevron || hovered || expanded)) ...[
               const SizedBox(width: 2),
               // Comes and goes with the hover: kept out of the selection,
               // which would otherwise re-resolve its edges each time.
