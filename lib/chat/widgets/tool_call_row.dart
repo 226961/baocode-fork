@@ -12,13 +12,21 @@ import '../floating/hover_tooltip.dart';
 import '../side_panel/file_link.dart';
 import '../side_panel/file_link_menu.dart';
 import '../side_panel/file_open.dart';
+import '../todo_board.dart' show isTodoResolved;
 import 'content_image.dart';
 import 'hover_builder.dart';
 import 'step_header.dart';
 import 'todo_step_icons.dart';
 import 'web_step_icons.dart';
+import 'bao_step_icons.dart';
 
-export 'todo_step_icons.dart' show StepTodoIcons, TodoStepLeading, todoInitial;
+export 'todo_step_icons.dart'
+    show
+        TodoMilestoneRow,
+        TodoNumberedList,
+        TodoProgressRing,
+        TodoStepLeading,
+        todoInitial;
 
 /// A message to another agent's icon (Remix Icon's speak-ai-line).
 const speakIcon = 'assets/icons/speak-ai-line.svg';
@@ -58,6 +66,8 @@ class ToolCallRow extends StatelessWidget {
     this.images = const [],
     this.imageFiles = const [],
     this.expanded = false,
+    this.historicalTodo = false,
+    this.liveTodo = false,
     this.onToggle,
     this.onSetGoal,
   });
@@ -87,6 +97,16 @@ class ToolCallRow extends StatelessWidget {
       ? const []
       : chatImagesOf(images, imageFilesOf(kind, path, imageFiles));
   final bool expanded;
+
+  /// Whether this is an earlier todo-list snapshot superseded by a newer one
+  /// in the same turn: renders as an ultra-light [TodoMilestoneRow] without
+  /// the `Todos x/y` prefix. The latest is a step like any other: the plan
+  /// itself is docked over the composer (see `TodoDock`).
+  final bool historicalTodo;
+
+  /// Whether this is the latest todo-list call of a live turn (spins its ring
+  /// while items remain).
+  final bool liveTodo;
   final VoidCallback? onToggle;
 
   /// Sets a proposed goal ([ToolKind.goal]; its condition the output).
@@ -158,10 +178,24 @@ class ToolCallRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (kind == ToolKind.todo) {
+      if (_todos case final todos?) {
+        if (historicalTodo) {
+          return TodoMilestoneRow(
+            todos: todos,
+            expanded: expanded,
+            target: target,
+            onToggle: onToggle,
+          );
+        }
+      }
+    }
+    final l10n = context.l10n;
+    final inTree = StepTreeScope.of(context);
     final files = FileOpenScope.maybeOf(context);
     final file = _file(files);
     final todo = kind == ToolKind.todo
-        ? todoStep(tool, input, target, output: output, l10n: context.l10n)
+        ? todoStep(tool, input, target, output: output, l10n: l10n)
         : null;
     final localized = todo == null
         ? localizedToolStep(
@@ -169,7 +203,7 @@ class ToolCallRow extends StatelessWidget {
             input,
             target,
             status: status,
-            l10n: context.l10n,
+            l10n: l10n,
           )
         : null;
     final isWebSearch =
@@ -195,19 +229,46 @@ class ToolCallRow extends StatelessWidget {
               if (hasImages) StepThumbnails(images: _images, shown: !expanded),
             ],
           );
+    final baseVerb =
+        localized?.verb ??
+        todo?.verb ??
+        label ??
+        toolVerb(kind, status: status, l10n: l10n);
+    final baseObject = localized?.object ?? todo?.object ?? target;
+    final compactInTree =
+        inTree &&
+        baseObject.isNotEmpty &&
+        todo == null &&
+        kind != ToolKind.mcp &&
+        switch (kind) {
+          ToolKind.read ||
+          ToolKind.grep ||
+          ToolKind.listDir ||
+          ToolKind.search ||
+          ToolKind.web => true,
+          ToolKind.other
+              when label == 'Used skill' || label == 'Using skill' =>
+            true,
+          _ => false,
+        };
+    final baseDetail = todo?.detail ?? detail;
+    final failed = status == ToolStatus.failed;
+    final headerDetail = failed
+        ? [
+            if (baseDetail case final d? when d.isNotEmpty) d,
+            '· ${l10n.mcpFailed}',
+          ].join(' ')
+        : baseDetail;
     Widget buildHeader(Widget? icon) => StepHeader(
-      verb:
-          localized?.verb ??
-          todo?.verb ??
-          label ??
-          toolVerb(kind, status: status, l10n: context.l10n),
-      object: localized?.object ?? todo?.object ?? target,
-      detail: todo?.detail ?? detail,
+      verb: compactInTree ? '' : baseVerb,
+      object: baseObject,
+      detail: headerDetail,
+      detailStyle: failed ? TextStyle(color: BaoStepIcon.errorColor) : null,
       running: _running,
       expanded: expanded,
       onToggle: _opens ? onToggle : null,
       onOpen: file == null ? null : () => files!.onOpen(file),
-      openTooltip: file == null ? null : context.l10n.sidePanelOpenFile,
+      openTooltip: file == null ? null : l10n.sidePanelOpenFile,
       icon: icon,
       trailingGap: 0,
       trailing: trailing,
@@ -217,7 +278,7 @@ class ToolCallRow extends StatelessWidget {
         _ => null,
       },
     );
-    Widget header = fetchSite != null
+    Widget header = fetchSite != null && status != ToolStatus.failed
         ? ListenableBuilder(
             listenable: SiteIcons.current,
             builder: (context, _) {
@@ -246,14 +307,17 @@ class ToolCallRow extends StatelessWidget {
               colorFilter: ColorFilter.mode(_amber, BlendMode.srcIn),
             ),
             ToolKind.goal => Icon(Icons.flag_outlined, size: 15, color: _amber),
-            ToolKind.todo => TodoStepLeading(todos: _todos, expanded: expanded),
-            ToolKind.web => webSearchGlobe(),
-            // Claude Code's ToolSearch loads tools' definitions, MCP tools'
-            // mostly: it wears their mark too.
+            ToolKind.todo => TodoStepLeading(
+              todos: _todos,
+              expanded: expanded,
+              live: liveTodo || _running,
+            ),
+            ToolKind.web when status != ToolStatus.failed => webSearchGlobe(),
             ToolKind.mcp || ToolKind.search || ToolKind.read
-                when kind == ToolKind.mcp ||
-                    tool == 'ToolSearch' ||
-                    tool == 'McpResource' =>
+                when status != ToolStatus.failed &&
+                    (kind == ToolKind.mcp ||
+                        tool == 'ToolSearch' ||
+                        tool == 'McpResource') =>
               SvgPicture.asset(
                 mcpIcon,
                 width: 13,
@@ -263,7 +327,14 @@ class ToolCallRow extends StatelessWidget {
                   BlendMode.srcIn,
                 ),
               ),
-            _ => _toolStepIcon(tool, input),
+            _ when status == ToolStatus.failed => const BaoStepIcon(
+              BaoStepIconKind.failed,
+            ),
+            _ =>
+              _toolStepIcon(tool, input) ??
+                  BaoStepIcon(
+                    baoStepIconKind(kind, tool: tool, status: status),
+                  ),
           });
     // A file read or edit shows only its name: the whole path on hover.
     if ((kind == ToolKind.read || kind == ToolKind.edit) && path != null) {
@@ -286,7 +357,7 @@ class ToolCallRow extends StatelessWidget {
         if (_answered case final answered?)
           StepBody(child: _QuestionAnswers(answered: answered))
         else if (_todos case final todos? when expanded)
-          StepBody(child: _TodoList(todos: todos))
+          StepBody(child: TodoNumberedList(todos: todos))
         else if (expanded && (results.isNotEmpty || _shown != null))
           StepBody(
             child: results.isNotEmpty && files != null
@@ -415,58 +486,6 @@ class _QuestionAnswers extends StatelessWidget {
   }
 }
 
-/// A todo list, each item after its mark: done ones faint and struck
-/// through, as the todo panel had them.
-class _TodoList extends StatelessWidget {
-  const _TodoList({required this.todos});
-
-  final List<TodoItem> todos;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [for (final todo in todos) _item(todo)],
-    );
-  }
-
-  Widget _item(TodoItem todo) {
-    final done = todo.status == 'completed';
-    final (icon, color) = switch (todo.status) {
-      'completed' => (todoDoneIcon, themeColors['charts.green']),
-      'in_progress' => (todoDoingIcon, themeColors['charts.blue']),
-      _ => (todoOpenIcon, AppColors.textMuted),
-    };
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: SvgPicture.asset(
-            icon,
-            width: 14,
-            height: 14,
-            colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            todo.content,
-            style: TextStyle(
-              color: done ? AppColors.textFaint : AppColors.text,
-              fontSize: 12.5,
-              height: 1.6,
-              decoration: done ? TextDecoration.lineThrough : null,
-              decorationColor: AppColors.textFaint,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// A search's matches (`path`, `path:line`), each opening its file where
 /// it is in the project.
 class _Results extends StatelessWidget {
@@ -549,13 +568,22 @@ final _taskLine = RegExp(r'^#\S+ \[(\w+)\] (.+)$');
 }) {
   final s = l10n ?? englishLocalizations;
   final todos = todoItems(tool, input, output);
-  final done = todos?.where((todo) => todo.status == 'completed').length;
+  final done = todos?.where((todo) => isTodoResolved(todo.status)).length;
   switch (tool) {
     case 'TodoWrite':
       if (todos == null || todos.isEmpty) return null;
+      final object = target.isNotEmpty
+          ? target
+          : done == todos.length
+          ? s.todoAllDone
+          : todos
+                    .where((todo) => todo.status == 'failed')
+                    .firstOrNull
+                    ?.content ??
+                '';
       return (
         verb: s.todoCount(done!, todos.length),
-        object: target.isEmpty && done == todos.length ? s.todoAllDone : target,
+        object: object,
         detail: null,
       );
     // Read: what is in progress, and how far the list is.
@@ -612,10 +640,7 @@ final _taskLine = RegExp(r'^#\S+ \[(\w+)\] (.+)$');
         object: target,
       );
     case 'KillShell' || 'KillBash' || 'TaskStop':
-      return (
-        verb: running ? s.toolStopping : s.toolStopped,
-        object: target,
-      );
+      return (verb: running ? s.toolStopping : s.toolStopped, object: target);
     case 'ManageTask':
       final action = input['action'] as String? ?? '';
       return (
@@ -680,12 +705,10 @@ final _taskLine = RegExp(r'^#\S+ \[(\w+)\] (.+)$');
       final action = input['action'] as String? ?? '';
       return (
         verb: switch (action) {
-          'read' =>
-            running ? s.toolReadingMcpResource : s.toolReadMcpResource,
+          'read' => running ? s.toolReadingMcpResource : s.toolReadMcpResource,
           'list' =>
             running ? s.toolListingMcpResources : s.toolListedMcpResources,
-          _ =>
-            running ? s.toolAccessingMcpResource : s.toolAccessedMcpResource,
+          _ => running ? s.toolAccessingMcpResource : s.toolAccessedMcpResource,
         },
         object: target,
       );

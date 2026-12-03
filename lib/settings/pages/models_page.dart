@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,7 @@ import '../../ide/ide_menu.dart';
 import '../../icons/brand_logos.dart';
 import '../../icons/project_icon.dart';
 import '../../icons/project_icon_picker.dart';
+import '../../kernel/antigravity/agy_runtime.dart';
 import '../../kernel/claude_code/claude_haiku.dart';
 import '../../l10n/l10n.dart';
 import '../../models/claude_resets.dart';
@@ -489,7 +491,7 @@ class _ModelsSettingsPageState extends State<ModelsSettingsPage> {
                     else if (provider.protocol.usesAccounts)
                       l10n.modelsAccountCount(provider.accounts.length)
                     else if (provider.protocol == ProviderProtocol.agy)
-                      'ACP'
+                      AgyRuntime.local.signedInAccount ?? 'ACP'
                     else if (provider.host.isEmpty)
                       l10n.modelsProviderNoUrl
                     else
@@ -1410,21 +1412,20 @@ class _ProviderSettingsPageState extends State<ProviderSettingsPage> {
 
   void _mergeAgyModels(List<RemoteModel> listed) {
     final now = _providerNow;
-    unawaited(
-      _save(
-        now.copyWith(
-          models: mergeModelList(
-            now.models,
-            listed,
-            // Listed first: all of them on.
-            enable: now.models.isEmpty
-                ? {for (final model in listed) model.id}
-                : const {},
-            follow: true,
-          ),
-        ),
-      ),
+    final merged = mergeModelList(
+      now.models,
+      listed,
+      // Listed first: all of them on.
+      enable: now.models.isEmpty
+          ? {for (final model in listed) model.id}
+          : const {},
+      follow: true,
     );
+    if (jsonEncode([for (final m in merged) m.toJson()]) ==
+        jsonEncode([for (final m in now.models) m.toJson()])) {
+      return;
+    }
+    unawaited(_save(now.copyWith(models: merged)));
   }
 
   Widget _page(BuildContext context) {

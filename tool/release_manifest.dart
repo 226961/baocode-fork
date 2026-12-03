@@ -38,6 +38,9 @@
 // to the CDN, which keeps downloads for a year, so no one is served the old
 // one. The app names a download by the path alone.
 //
+// BAOCODE_RELEASES_BASE changes generated asset URLs for a personal update
+// channel; BAOCODE_UPDATE_URL must be configured separately in the built app.
+
 // Besides what the app reads, `downloads` gives the download page
 // (site/site.js) what it offers: the disk images (--dmg-arm64, --dmg-x64),
 // which the app does not update from, the Windows installers (`windows`,
@@ -51,13 +54,27 @@ import 'package:baocode/update/update_signature.dart';
 import 'package:baocode/update/version.dart';
 import 'package:crypto/crypto.dart' as crypto;
 
-/// Where the downloads go: `<base>/<1.2.0>/<file>`.
-const _releasesBase = 'https://dl.baocode.dev/releases';
-
-/// [name]'s link, for the file whose SHA-256 is [sha256].
-Uri _link(AppVersion version, String name, String sha256) => Uri.parse(
-  '$_releasesBase/${version.marketing}/$name?sha256=${sha256.substring(0, 16)}',
-);
+/// [options]'s link, for the file whose SHA-256 is [sha256].
+Uri _link(
+  AppVersion version,
+  String name,
+  String sha256, {
+  required String? releasesBase,
+  required String? releaseTag,
+}) {
+  if (releaseTag != null) {
+    if (releasesBase == null || releasesBase.isEmpty) {
+      _fail('BAOCODE_RELEASES_BASE is required with --release-tag.');
+    }
+    return Uri.parse(
+      '$releasesBase/$releaseTag/$name?sha256=${sha256.substring(0, 16)}',
+    );
+  }
+  final base = releasesBase ?? 'https://dl.baocode.dev/releases';
+  return Uri.parse(
+    '$base/${version.marketing}/$name?sha256=${sha256.substring(0, 16)}',
+  );
+}
 
 /// The Macs built for, each its own download (tool/build_macos.dart), and
 /// the app takes its processor's (lib/update/installer_io.dart).
@@ -90,6 +107,7 @@ Usage:
       [each of those with -channel after it: the channel build's]
       [--notes-en <text|file>] [--notes-zh <text|file>]
       [--minimum-version <version>] [--version <version>]
+      [--release-tag <tag>] [--manifest-url <url>]
       [--manifest <latest.json>]
   dart run tool/release_manifest.dart --generate-key <file>
   dart run tool/release_manifest.dart --public-key
@@ -111,14 +129,50 @@ Future<void> main(List<String> arguments) async {
   }
   if (publicKey != updatePublicKey) {
     _fail(
-      'The key in \$$_keyVariable is not the one the app checks against.\n'
-      '  its public key:   $publicKey\n'
-      '  the app expects:  $updatePublicKey (lib/update/update_signature.dart)\n'
-      'Releases signed with it would be refused by every installed BaoCode.',
+      'The key in \$$_keyVariable is not the public key compiled into this '
+      'build.\n  key public half: $publicKey\n  app public key:  '
+      '$updatePublicKey (lib/update/update_signature.dart)\n'
+      'Build the personal edition with '
+      '--dart-define=BAOCODE_UPDATE_PUBLIC_KEY=$publicKey.',
     );
   }
 
   final root = File.fromUri(Platform.script).parent.parent.absolute;
+  final releasesBase = Platform.environment['BAOCODE_RELEASES_BASE'];
+  final releaseTag = options['release-tag'];
+  final manifestUrl = options['manifest-url'];
+  if (releaseTag != null && releaseTag.isEmpty) {
+    _fail('--release-tag needs a value.');
+  }
+  if (releaseTag != null &&
+      !RegExp(r'^[A-Za-z0-9._-]+$').hasMatch(releaseTag)) {
+    _fail('--release-tag must be a plain GitHub release tag.');
+  }
+  if (manifestUrl != null && manifestUrl.isEmpty) {
+    _fail('--manifest-url needs a value.');
+  }
+  if (manifestUrl != null) {
+    final uri = Uri.tryParse(manifestUrl);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      _fail('--manifest-url must be an HTTPS URL.');
+    }
+  }
+  if (releaseTag != null &&
+      (releasesBase == null || !releasesBase.startsWith('https://'))) {
+    _fail('--release-tag requires an HTTPS BAOCODE_RELEASES_BASE.');
+  }
+  if (releaseTag != null && manifestUrl != null) {
+    final manifestOrigin = Uri.parse(manifestUrl).origin;
+    final releaseOrigin = Uri.parse(
+      '$releasesBase/$releaseTag/latest.json',
+    ).origin;
+    if (manifestOrigin != releaseOrigin) {
+      _fail('--manifest-url must share an origin with BAOCODE_RELEASES_BASE.');
+    }
+  }
+  if (releaseTag != null && options.containsKey('version')) {
+    _fail('Do not combine --release-tag with --version.');
+  }
   final version = AppVersion.parse(
     options['version'] ?? _pubspecVersion(File('${root.path}/pubspec.yaml')),
   );
@@ -146,6 +200,9 @@ Future<void> main(List<String> arguments) async {
   final manifestFile = File(
     options['manifest'] ?? '${root.path}/build/installers/latest.json',
   );
+  if (releaseTag != null && manifestFile.existsSync()) {
+    _fail('Do not merge old entries into a personal Release manifest.');
+  }
 
   // The other platform's entry, signed before for the same version.
   var previous = <String, UpdateAsset>{};
@@ -193,7 +250,13 @@ Future<void> main(List<String> arguments) async {
     }
     final name = file.uri.pathSegments.last;
     assets[platform] = UpdateAsset(
-      url: _link(version, name, sha256),
+      url: _link(
+        version,
+        name,
+        sha256,
+        releasesBase: releasesBase,
+        releaseTag: releaseTag,
+      ),
       size: size,
       sha256: sha256,
       signature: signature,
@@ -244,7 +307,13 @@ Future<void> main(List<String> arguments) async {
     if (!dmg.existsSync()) _fail('No such file: ${dmg.path}');
     final sha256 = '${await crypto.sha256.bind(dmg.openRead()).first}';
     offer(os, edition, {
-      'url': '${_link(version, dmg.uri.pathSegments.last, sha256)}',
+      'url': '${_link(
+        version,
+        dmg.uri.pathSegments.last,
+        sha256,
+        releasesBase: releasesBase,
+        releaseTag: releaseTag,
+      )}',
       'size': dmg.lengthSync(),
       'sha256': sha256,
     });
@@ -262,8 +331,15 @@ Future<void> main(List<String> arguments) async {
     if (downloads.isNotEmpty) 'downloads': downloads,
   };
   final text = '${const JsonEncoder.withIndent('  ').convert(json)}\n';
+  final manifestLocation = manifestUrl ??
+      (releaseTag == null
+          ? defaultManifestUrl
+          : '${releasesBase!}/$releaseTag/latest.json');
   // What the app will read: it has to read it back the same.
-  UpdateManifest.parse(text);
+  UpdateManifest.parse(
+    text,
+    policy: UpdateUrlPolicy.forManifest(Uri.parse(manifestLocation)),
+  );
   manifestFile.parent.createSync(recursive: true);
   manifestFile.writeAsStringSync(text);
 
@@ -280,7 +356,7 @@ Future<void> main(List<String> arguments) async {
     final file = edition == _channel ? entry['channel'] as Map : entry;
     stdout.writeln('  ${dmg.path}\n    -> ${file['url']}');
   }
-  stdout.writeln('  ${manifestFile.path}\n    -> $defaultManifestUrl');
+  stdout.writeln('  ${manifestFile.path}\n    -> $manifestLocation');
   // The channel build's too, once there is one.
   final missing = {
     for (final edition in _editions)
@@ -370,6 +446,8 @@ Map<String, String?> _parse(List<String> arguments) {
     'minimum-version',
     'version',
     'manifest',
+    'release-tag',
+    'manifest-url',
     'generate-key',
   };
   final options = <String, String?>{};

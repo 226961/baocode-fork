@@ -24,6 +24,8 @@ class _Server {
   final HttpServer _server;
   final Map<String, Uint8List> files = {};
   final List<String?> ranges = [];
+  final List<Uri> requests = [];
+  final List<Map<String, String?>> headers = [];
 
   /// Ignores Range requests, as some servers do.
   bool ranged = true;
@@ -34,6 +36,13 @@ class _Server {
   Uri url(String path) => Uri.parse('http://127.0.0.1:${_server.port}/$path');
 
   Future<void> _handle(HttpRequest request) async {
+    requests.add(request.uri);
+    headers.add({
+      HttpHeaders.cacheControlHeader: request.headers.value(
+        HttpHeaders.cacheControlHeader,
+      ),
+      HttpHeaders.pragmaHeader: request.headers.value(HttpHeaders.pragmaHeader),
+    });
     final response = request.response;
     final file = files[request.uri.path.substring(1)];
     if (file == null) {
@@ -145,12 +154,52 @@ void main() {
   ]..sort();
 
   group('IoUpdateBackend', () {
-    test('fetches the manifest', () async {
+    test('adds cache-busting to a configured manifest URL only', () {
+      final configured = IoUpdateBackend.uncachedManifestUrl(
+        server.url('latest.json?channel=personal'),
+        now: DateTime.utc(2026, 11, 30),
+      );
+      expect(configured.queryParameters['channel'], 'personal');
+      expect(configured.queryParameters['baocode-cache-bust'], isNotEmpty);
+      expect(
+        IoUpdateBackend(
+          directory: directory.path,
+          bustManifestCache: true,
+        ).bustManifestCache,
+        isTrue,
+      );
+    });
+
+    test('fetches a manifest without changing official request behavior', () async {
       server.files['latest.json'] = Uint8List.fromList('{"a": 1}'.codeUnits);
       expect(
         await backend.fetchManifest(server.url('latest.json')),
         '{"a": 1}',
       );
+      expect(server.requests.first.queryParameters, isEmpty);
+      expect(server.headers.first[HttpHeaders.cacheControlHeader], isNull);
+      expect(server.headers.first[HttpHeaders.pragmaHeader], isNull);
+      final personalBackend = IoUpdateBackend(
+        directory: directory.path,
+        bustManifestCache: true,
+        timeout: const Duration(seconds: 5),
+      );
+      expect(
+        await personalBackend.fetchManifest(
+          server.url('latest.json?channel=personal'),
+        ),
+        '{"a": 1}',
+      );
+      expect(server.requests.last.queryParameters['channel'], 'personal');
+      expect(
+        server.requests.last.queryParameters['baocode-cache-bust'],
+        isNotEmpty,
+      );
+      expect(
+        server.headers.last[HttpHeaders.cacheControlHeader],
+        'no-cache',
+      );
+      expect(server.headers.last[HttpHeaders.pragmaHeader], 'no-cache');
       await expectLater(
         backend.fetchManifest(server.url('missing.json')),
         throwsA(isA<HttpException>()),

@@ -54,6 +54,51 @@ void main() {
     await temp.delete(recursive: true);
   });
 
+  group('platformUpdates', () {
+    test('chooses runtime, build, or official manifest URL', () {
+      expect(
+        resolveUpdateManifestUrl(
+          runtimeUrl: ' https://example.test/runtime.json ',
+          buildUrl: 'https://example.test/build.json',
+          releaseMode: false,
+        ),
+        Uri.parse('https://example.test/runtime.json'),
+      );
+      expect(
+        resolveUpdateManifestUrl(
+          runtimeUrl: null,
+          buildUrl: 'https://example.test/build.json',
+          releaseMode: false,
+        ),
+        Uri.parse('https://example.test/build.json'),
+      );
+      expect(
+        resolveUpdateManifestUrl(
+          runtimeUrl: null,
+          buildUrl: '',
+          releaseMode: true,
+        ),
+        Uri.parse(defaultManifestUrl),
+      );
+      expect(
+        resolveUpdateManifestUrl(
+          runtimeUrl: null,
+          buildUrl: '',
+          releaseMode: false,
+        ),
+        isNull,
+      );
+      expect(
+        resolveUpdateManifestUrl(
+          runtimeUrl: 'file:///tmp/latest.json',
+          buildUrl: '',
+          releaseMode: false,
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('Windows', () {
     const environment = {
       'ProgramFiles': r'C:\Program Files',

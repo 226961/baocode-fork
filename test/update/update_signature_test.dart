@@ -89,10 +89,15 @@ void main() {
 
     test("the app's key is an Ed25519 public key", () {
       expect(base64.decode(updatePublicKey), hasLength(32));
-      // And not the test's.
+      expect(base64.decode(officialUpdatePublicKey), hasLength(32));
+      expect(officialUpdatePublicKey, isNot(publicKey));
       final signature = UpdateSignature.sign(payload: payload, seed: seed);
       expect(
-        UpdateSignature.verify(payload: payload, signature: signature),
+        UpdateSignature.verify(
+          payload: payload,
+          signature: signature,
+          publicKey: officialUpdatePublicKey,
+        ),
         isFalse,
       );
     });
