@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700">
+  <rect width="980" height="700" fill="#181818"/>
+  <style>
+    .main { font: 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #d7d7d7; }
+    .muted { font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #a0a0a0; }
+    .faint { font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #777; }
+    .code { font: 13px Consolas, "Cascadia Code", monospace; fill: #bfc6d1; }
+  </style>
+
+  <!-- turn summary -->
+  <text x="48" y="58" class="main">已处理 3 分 56 秒</text>
+  <text x="220" y="58" class="muted">⌄</text>
+  <text x="48" y="102" class="main">运行了 4 条命令 · 使用了 1 个工具</text>
+  <text x="355" y="102" class="muted">⌄</text>
+
+  <!-- Codex-like child tree -->
+  <line x1="73" y1="124" x2="73" y2="568" stroke="#3b3b3b" stroke-width="2"/>
+
+  <line x1="73" y1="151" x2="92" y2="151" stroke="#3b3b3b" stroke-width="2"/>
+  <circle cx="73" cy="151" r="3" fill="#8b8b8b"/>
+  <text x="108" y="157" class="main">已运行</text>
+  <text x="172" y="157" class="muted">确认当前目录和已有内容</text>
+  <rect x="108" y="171" width="760" height="36" rx="5" fill="#222" stroke="#353535"/>
+  <text x="122" y="195" class="code">pwd &amp;&amp; ls -la</text>
+
+  <line x1="73" y1="238" x2="92" y2="238" stroke="#3b3b3b" stroke-width="2"/>
+  <circle cx="73" cy="238" r="3" fill="#8b8b8b"/>
+  <text x="108" y="244" class="main">已运行</text>
+  <text x="172" y="244" class="muted">克隆到当前目录</text>
+  <rect x="108" y="258" width="760" height="36" rx="5" fill="#222" stroke="#353535"/>
+  <text x="122" y="282" class="code">git clone -- https://github.com/226961/baocode-fork.git .</text>
+
+  <line x1="73" y1="326" x2="92" y2="326" stroke="#3b3b3b" stroke-width="2"/>
+  <circle cx="73" cy="326" r="3" fill="#666"/>
+  <text x="108" y="332" class="faint">已思考 1 秒</text>
+
+  <line x1="73" y1="376" x2="92" y2="376" stroke="#3b3b3b" stroke-width="2"/>
+  <circle cx="73" cy="376" r="3" fill="#8b8b8b"/>
+  <text x="108" y="382" class="main">已运行</text>
+  <text x="172" y="382" class="muted">检查超时后目录和克隆进程</text>
+  <rect x="108" y="396" width="760" height="36" rx="5" fill="#222" stroke="#353535"/>
+  <text x="122" y="420" class="code">ls -la; git rev-parse --show-toplevel</text>
+
+  <line x1="73" y1="464" x2="92" y2="464" stroke="#3b3b3b" stroke-width="2"/>
+  <circle cx="73" cy="464" r="3" fill="#c8a96b"/>
+  <text x="108" y="470" class="main">已启动</text>
+  <text x="172" y="470" class="muted">后台完整拉取仓库</text>
+  <rect x="108" y="484" width="760" height="36" rx="5" fill="#222" stroke="#353535"/>
+  <text x="122" y="508" class="code">git fetch --progress --tags origin</text>
+  <text x="108" y="548" class="faint">后台运行中</text>
+
+  <!-- answer remains outside the tree -->
+  <text x="48" y="625" class="main">仓库已完成拉取，当前工作区干净。</text>
+</svg>

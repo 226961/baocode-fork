@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>命令折叠竖线样例</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #181818;
+    --text: #d7d7d7;
+    --muted: #969696;
+    --faint: #686868;
+    --line: #4a4a4a;
+    --panel: #202020;
+    --code: #bfc6d1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  main { width: min(720px, calc(100vw - 32px)); margin: 52px auto; }
+  .turn { color: var(--muted); margin-bottom: 12px; }
+  .turn strong { color: var(--text); font-weight: 500; }
+  .fold { cursor: pointer; user-select: none; }
+  .chevron { display: inline-block; width: 16px; color: var(--muted); transition: transform .15s; }
+  .fold.open .chevron { transform: rotate(90deg); }
+  .steps {
+    position: relative;
+    margin: 4px 0 0 8px;
+    padding: 3px 0 4px 23px;
+  }
+  .steps::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--line);
+  }
+  .step {
+    position: relative;
+    padding: 5px 0;
+    color: var(--muted);
+  }
+  .step::before {
+    content: "";
+    position: absolute;
+    left: -20px;
+    top: 15px;
+    width: 8px;
+    height: 1px;
+    background: var(--line);
+  }
+  .step-title { color: var(--text); }
+  .step-title .verb { color: #b8b8b8; }
+  .step-title .target { color: var(--muted); }
+  .detail {
+    display: inline-block;
+    margin: 5px 0 2px;
+    max-width: 100%;
+    padding: 8px 10px;
+    overflow: auto;
+    border: 1px solid #303030;
+    border-radius: 5px;
+    background: var(--panel);
+    color: var(--code);
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+    white-space: pre-wrap;
+  }
+  .thinking { color: var(--faint); }
+  .answer { margin: 14px 0 0 24px; color: var(--text); }
+  .hint { margin-top: 30px; color: var(--faint); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="turn"><strong>已处理 3 分 56 秒</strong> · 运行了 4 条命令 · 使用了 1 个工具</div>
+  <div class="fold open" id="fold" role="button" tabindex="0" aria-expanded="true">
+    <span class="chevron">›</span>执行过程
+  </div>
+  <section class="steps" id="steps">
+    <div class="step">
+      <div class="step-title"><span class="verb">已运行</span> <span class="target">确认当前目录和已有内容</span></div>
+      <div class="detail">pwd && ls -la</div>
+    </div>
+    <div class="step">
+      <div class="step-title"><span class="verb">已运行</span> <span class="target">克隆到当前目录</span></div>
+      <div class="detail">git clone -- https://github.com/226961/baocode-fork.git .</div>
+    </div>
+    <div class="step thinking">已思考 1 秒</div>
+    <div class="step">
+      <div class="step-title"><span class="verb">已运行</span> <span class="target">检查超时后目录和克隆进程</span></div>
+      <div class="detail">ls -la; git rev-parse --show-toplevel</div>
+    </div>
+    <div class="step">
+      <div class="step-title"><span class="verb">已启动</span> <span class="target">后台完整拉取仓库</span></div>
+      <div class="detail">git fetch --progress --tags origin</div>
+    </div>
+  </section>
+  <div class="answer">仓库已完成拉取，当前工作区干净。</div>
+  <div class="hint">点击“执行过程”可收起子步骤</div>
+</main>
+<script>
+  const fold = document.getElementById('fold');
+  const steps = document.getElementById('steps');
+  function toggle() {
+    const open = fold.classList.toggle('open');
+    steps.hidden = !open;
+    fold.setAttribute('aria-expanded', String(open));
+  }
+  fold.addEventListener('click', toggle);
+  fold.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(); }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440">
+  <defs>
+    <!-- 4-circle integration icon (matches Image #1 parent & MCP icon) -->
+    <g id="icon-grid4" fill="none" stroke="currentColor" stroke-width="1.35">
+      <circle cx="4.5" cy="4.5" r="2.2"/>
+      <circle cx="11.5" cy="4.5" r="2.2"/>
+      <circle cx="4.5" cy="11.5" r="2.2"/>
+      <circle cx="11.5" cy="11.5" r="2.2"/>
+    </g>
+    <!-- Terminal window icon [>_] (matches Image #1 command icon & ph-terminal-window.svg) -->
+    <g id="icon-term" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="1.5" y="2.5" width="13" height="11" rx="2.2"/>
+      <path d="M 4.5 6.2 L 6.8 8 L 4.5 9.8"/>
+      <line x1="8.2" y1="9.8" x2="11.2" y2="9.8"/>
+    </g>
+    <clipPath id="cmd-clip">
+      <rect x="0" y="0" width="765" height="24"/>
+    </clipPath>
+  </defs>
+
+  <!-- Clean white background exactly like Image #1 -->
+  <rect width="900" height="440" fill="#ffffff"/>
+
+  <style>
+    .body { font: 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #242424; }
+    .bold { font-weight: 600; fill: #1a1a1a; }
+    .meta { font: 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #8b8f96; }
+    .row { font: 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #8b8f96; }
+  </style>
+
+  <!-- Outer Turn Duration Header -->
+  <text x="48" y="42" class="meta">已处理 3分56秒</text>
+  <path d="M 150 37.5 L 154 41.5 L 158 37.5" fill="none" stroke="#8b8f96" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Inner Fold Header (with 4-circle icon + always-visible chevron) -->
+  <g transform="translate(48, 66)" style="color: #8b8f96;">
+    <use href="#icon-grid4" x="0" y="0"/>
+    <text x="24" y="12.5" class="row">运行 4 条命令，使用 1 个工具 · 思考 2秒</text>
+    <path d="M 280 6.5 L 284 10.5 L 288 6.5" fill="none" stroke="#8b8f96" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 1px subtle vertical rail strictly aligned under the parent 4-circle icon center (x = 48 + 8 = 56) -->
+  <line x1="56" y1="92" x2="56" y2="238" stroke="#eceef1" stroke-width="1.2"/>
+
+  <!-- Child Row 1: Skill / Tool -->
+  <g transform="translate(74, 98)" style="color: #8b8f96;">
+    <use href="#icon-grid4" x="0" y="0"/>
+    <text x="24" y="12.5" class="row">lxy-pragmatic-dev</text>
+  </g>
+
+  <!-- Child Row 2: Command description -->
+  <g transform="translate(74, 132)" style="color: #8b8f96;">
+    <use href="#icon-term" x="0" y="0"/>
+    <text x="24" y="12.5" class="row">确认当前目录和已有内容</text>
+  </g>
+
+  <!-- Child Row 3: Command description -->
+  <g transform="translate(74, 166)" style="color: #8b8f96;">
+    <use href="#icon-term" x="0" y="0"/>
+    <text x="24" y="12.5" class="row">克隆到当前空目录并核对 Git 状态</text>
+  </g>
+
+  <!-- Child Row 4: Command description -->
+  <g transform="translate(74, 200)" style="color: #8b8f96;">
+    <use href="#icon-term" x="0" y="0"/>
+    <text x="24" y="12.5" class="row">检查超时后目录和克隆进程</text>
+  </g>
+
+  <!-- Child Row 5: Raw command fallback (truncated with ellipsis just like Image #1 row 4) -->
+  <g transform="translate(74, 234)" style="color: #8b8f96;">
+    <use href="#icon-term" x="0" y="0"/>
+    <g transform="translate(24, 0)" clip-path="url(#cmd-clip)">
+      <text x="0" y="12.5" class="row">git status --short --branch; git remote -v; git count-objects -v; ls -la .git; ps -ef | grep -iE '[g]it(-remote-https)...</text>
+    </g>
+  </g>
+
+  <!-- Mid-turn prose sits back on the main column (x = 48), completely unindented -->
+  <text x="48" y="286" class="body">第一次克隆在下载时超时了，还没检出文件。我会接着用当前目录里已初始化的仓库拉取，给下载留更长时间。</text>
+
+  <!-- Next standalone/background step back on main column -->
+  <g transform="translate(48, 314)" style="color: #8b8f96;">
+    <use href="#icon-term" x="0" y="0"/>
+    <text x="24" y="12.5" class="row">完整拉取仓库并检出默认分支 · 在后台</text>
+  </g>
+
+  <!-- Final reply -->
+  <text x="48" y="368" class="body">仓库正在拉取，还没检出文件。下载结束后我会确认默认分支和工作区状态，<tspan class="bold">你不用重发命令。</tspan></text>
+</svg>

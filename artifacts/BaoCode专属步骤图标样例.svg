@@ -1,0 +1,289 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="720" viewBox="0 0 940 720">
+  <defs>
+    <!--
+      BaoCode Step Icon Set (16x16 grid, 1.35px stroke, crisp stepped/chamfered corners
+      echoing assets/branding/logo.svg's pixel-bun silhouette & AgentStep's PixelLoader)
+    -->
+
+    <!-- 1. Fold parent: BaoCode stepped bun silhouette (signature parent mark!) -->
+    <g id="bao-steps" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="miter">
+      <path d="M 4.5 3.2 H 11.5 L 13.5 5.5 V 12.5 H 2.5 V 5.5 Z"/>
+      <rect x="5.2" y="7.4" width="1.6" height="1.6" fill="currentColor" stroke="none"/>
+      <rect x="9.2" y="7.4" width="1.6" height="1.6" fill="currentColor" stroke="none"/>
+    </g>
+
+    <!-- 2. Terminal / Command: chamfered frame + crisp >_ prompt -->
+    <g id="bao-cmd" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M 3.5 2.5 H 12.5 L 14 4 V 12 L 12.5 13.5 H 3.5 L 2 12 V 4 Z"/>
+      <path d="M 5 6.2 L 7 8 L 5 9.8"/>
+      <line x1="8.6" y1="9.8" x2="11" y2="9.8"/>
+    </g>
+
+    <!-- 3. Background Command: terminal frame + detached corner pulse square -->
+    <g id="bao-cmd-bg" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M 9.5 2.5 H 3.5 L 2 4 V 12 L 3.5 13.5 H 12.5 L 14 12 V 7"/>
+      <path d="M 5 6.5 L 6.8 8.2 L 5 9.9"/>
+      <rect x="11.2" y="2.2" width="2.6" height="2.6" fill="currentColor" stroke="none"/>
+    </g>
+
+    <!-- 4. Read File: chamfered sheet + stepped dog-ear + 2 crisp code bars -->
+    <g id="bao-read" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M 3.5 2 H 10 L 13 5 V 14 H 3.5 Z"/>
+      <path d="M 9.8 2.2 V 5.2 H 12.8"/>
+      <line x1="5.8" y1="8.2" x2="10.6" y2="8.2"/>
+      <line x1="5.8" y1="10.8" x2="9.2" y2="10.8"/>
+    </g>
+
+    <!-- 5. Search / Grep: octagonal pixel-lens + angled handle -->
+    <g id="bao-search" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M 5.2 2.5 H 9.3 L 11.5 4.7 V 8.8 L 9.3 11 H 5.2 L 3 8.8 V 4.7 Z"/>
+      <line x1="10.6" y1="10.6" x2="13.6" y2="13.6"/>
+    </g>
+
+    <!-- 6. List Directory: stepped folder tab -->
+    <g id="bao-dir" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M 2 3.5 H 6.2 L 7.8 5.2 H 14 V 13 H 2 Z"/>
+    </g>
+
+    <!-- 7. Skill / Built-in Tool: 3 solid squares + 1 offset pixel spark (replaces Codex's 4 circles) -->
+    <g id="bao-skill" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="miter">
+      <rect x="2.5" y="2.5" width="4.2" height="4.2"/>
+      <rect x="2.5" y="9.3" width="4.2" height="4.2"/>
+      <rect x="9.3" y="9.3" width="4.2" height="4.2"/>
+      <rect x="9.8" y="2.2" width="3.5" height="3.5" transform="rotate(45 11.55 3.95)"/>
+    </g>
+
+    <!-- 8. MCP / External Connector: two interlocking stepped brackets -->
+    <g id="bao-mcp" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M 6.5 3 H 3 V 9.5 H 6.5"/>
+      <path d="M 9.5 6.5 H 13 V 13 H 9.5"/>
+      <line x1="6" y1="8" x2="10" y2="8"/>
+    </g>
+
+    <!-- 9. Web / Browser: chamfered meridian frame -->
+    <g id="bao-web" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M 5 2.2 H 11 L 13.8 5 V 11 L 11 13.8 H 5 L 2.2 11 V 5 Z"/>
+      <line x1="2.5" y1="8" x2="13.5" y2="8"/>
+      <path d="M 6.8 2.4 L 5.6 8 L 6.8 13.6"/>
+      <path d="M 9.2 2.4 L 10.4 8 L 9.2 13.6"/>
+    </g>
+
+    <!-- 10. Failed / Timeout: chamfered alert block with crisp ! -->
+    <g id="bao-fail" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M 5 2.2 H 11 L 13.8 5 V 11 L 11 13.8 H 5 L 2.2 11 V 5 Z"/>
+      <line x1="8" y1="5.2" x2="8" y2="8.8"/>
+      <rect x="7.3" y="10.6" width="1.4" height="1.4" fill="currentColor" stroke="none"/>
+    </g>
+  </defs>
+
+  <!-- Split canvas: Left = Light theme (1:1 like Image #1), Right = Dark theme -->
+  <rect x="0" y="0" width="470" height="455" fill="#ffffff"/>
+  <rect x="470" y="0" width="470" height="455" fill="#181818"/>
+  <line x1="470" y1="0" x2="470" y2="455" stroke="#e5e7eb" stroke-width="1"/>
+
+  <!-- Bottom Icon Spec Sheet -->
+  <rect x="0" y="455" width="940" height="265" fill="#f7f8fa"/>
+  <line x1="0" y1="455" x2="940" y2="455" stroke="#e5e7eb" stroke-width="1"/>
+
+  <style>
+    .tag-l { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #9aa0a8; letter-spacing: 0.04em; }
+    .tag-d { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #666b73; letter-spacing: 0.04em; }
+    .row-l { font: 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #7f8590; }
+    .row-d { font: 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #969ba5; }
+    .num-l { font-weight: 600; fill: #3b3f46; }
+    .num-d { font-weight: 600; fill: #dedede; }
+    .body-l { font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #22252a; }
+    .body-d { font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #dadde2; }
+    .err-l { font: 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; fill: #c94a4a; }
+    .err-d { font: 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; fill: #e56b6b; }
+    .spec-title { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; fill: #2c3038; }
+    .spec-name { font: 600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; fill: #2c3038; }
+    .spec-sub { font: 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; fill: #7a808c; }
+  </style>
+
+  <!-- ==================== LEFT: LIGHT THEME ==================== -->
+  <text x="32" y="28" class="tag-l">LIGHT · 浅色聊天实景</text>
+
+  <text x="32" y="58" class="row-l">已处理 3分56秒</text>
+  <path d="M 131 53.5 L 135 57.5 L 139 53.5" fill="none" stroke="#8b909a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Parent Fold Header with BaoCode bun icon -->
+  <g transform="translate(32, 78)" style="color: #7b818c;">
+    <use href="#bao-steps" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-l">运行 <tspan class="num-l">4</tspan> 条命令，读取 <tspan class="num-l">1</tspan> 个文件，使用 <tspan class="num-l">1</tspan> 个工具</text>
+    <path d="M 318 6.5 L 322 10.5 L 326 6.5" fill="none" stroke="#8b909a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 1px vertical rail centered right under BaoCode bun icon (x = 32 + 8 = 40) -->
+  <line x1="40" y1="101" x2="40" y2="276" stroke="#e8eaee" stroke-width="1.2"/>
+
+  <g transform="translate(56, 108)" style="color: #8b909a;">
+    <use href="#bao-skill" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-l">lxy-pragmatic-dev</text>
+  </g>
+
+  <g transform="translate(56, 139)" style="color: #8b909a;">
+    <use href="#bao-cmd" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-l">确认当前目录和已有内容</text>
+  </g>
+
+  <g transform="translate(56, 170)" style="color: #c94a4a;">
+    <use href="#bao-fail" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-l">克隆到当前空目录并核对 Git 状态 <tspan class="err-l">· 超时</tspan></text>
+  </g>
+
+  <g transform="translate(56, 201)" style="color: #8b909a;">
+    <use href="#bao-search" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-l">检查超时后目录和克隆进程</text>
+  </g>
+
+  <g transform="translate(56, 232)" style="color: #8b909a;">
+    <use href="#bao-read" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-l">CLAUDE.md</text>
+  </g>
+
+  <g transform="translate(56, 263)" style="color: #8b909a;">
+    <use href="#bao-mcp" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-l">baocode · session_list</text>
+  </g>
+
+  <!-- Mid-turn prose back on main column -->
+  <text x="32" y="315" class="body-l">第一次克隆超时了，我接着在后台拉取完整仓库。</text>
+
+  <!-- Standalone background task on main column -->
+  <g transform="translate(32, 338)" style="color: #c28538;">
+    <use href="#bao-cmd-bg" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-l">完整拉取仓库并检出默认分支 · 在后台</text>
+  </g>
+
+  <text x="32" y="388" class="body-l">仓库已完成拉取，当前工作区干净。</text>
+
+  <!-- ==================== RIGHT: DARK THEME ==================== -->
+  <text x="502" y="28" class="tag-d">DARK · 深色聊天实景</text>
+
+  <text x="502" y="58" class="row-d">已处理 3分56秒</text>
+  <path d="M 601 53.5 L 605 57.5 L 609 53.5" fill="none" stroke="#7d828d" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g transform="translate(502, 78)" style="color: #9ba0aa;">
+    <use href="#bao-steps" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-d">运行 <tspan class="num-d">4</tspan> 条命令，读取 <tspan class="num-d">1</tspan> 个文件，使用 <tspan class="num-d">1</tspan> 个工具</text>
+    <path d="M 788 6.5 L 792 10.5 L 796 6.5" fill="none" stroke="#7d828d" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 1px subtle dark rail -->
+  <line x1="510" y1="101" x2="510" y2="276" stroke="#2c2f35" stroke-width="1.2"/>
+
+  <g transform="translate(526, 108)" style="color: #8a9099;">
+    <use href="#bao-skill" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-d">lxy-pragmatic-dev</text>
+  </g>
+
+  <g transform="translate(526, 139)" style="color: #8a9099;">
+    <use href="#bao-cmd" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-d">确认当前目录和已有内容</text>
+  </g>
+
+  <g transform="translate(526, 170)" style="color: #e56b6b;">
+    <use href="#bao-fail" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-d">克隆到当前空目录并核对 Git 状态 <tspan class="err-d">· 超时</tspan></text>
+  </g>
+
+  <g transform="translate(526, 201)" style="color: #8a9099;">
+    <use href="#bao-search" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-d">检查超时后目录和克隆进程</text>
+  </g>
+
+  <g transform="translate(526, 232)" style="color: #8a9099;">
+    <use href="#bao-read" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-d">CLAUDE.md</text>
+  </g>
+
+  <g transform="translate(526, 263)" style="color: #8a9099;">
+    <use href="#bao-mcp" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-d">baocode · session_list</text>
+  </g>
+
+  <text x="502" y="315" class="body-d">第一次克隆超时了，我接着在后台拉取完整仓库。</text>
+
+  <g transform="translate(502, 338)" style="color: #d99b4e;">
+    <use href="#bao-cmd-bg" x="0" y="0"/>
+    <text x="24" y="12.5" class="row-d">完整拉取仓库并检出默认分支 · 在后台</text>
+  </g>
+
+  <text x="502" y="388" class="body-d">仓库已完成拉取，当前工作区干净。</text>
+
+  <!-- ==================== BOTTOM: 10 ICON SPEC CARDS ==================== -->
+  <text x="32" y="484" class="spec-title">BaoCode 专属步骤图标体系（16px 像素切角 · 源自品牌包子轮廓 logo.svg）</text>
+
+  <!-- Row 1 (5 icons) -->
+  <g transform="translate(32, 504)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #3b3f46;"><use href="#bao-steps"/></g>
+    <text x="56" y="30" class="spec-name">折叠汇总</text>
+    <text x="56" y="49" class="spec-sub">切角小包子父图标</text>
+  </g>
+
+  <g transform="translate(210, 504)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #3b3f46;"><use href="#bao-cmd"/></g>
+    <text x="56" y="30" class="spec-name">执行命令</text>
+    <text x="56" y="49" class="spec-sub">切角终端框 &gt;_</text>
+  </g>
+
+  <g transform="translate(388, 504)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #c28538;"><use href="#bao-cmd-bg"/></g>
+    <text x="56" y="30" class="spec-name">后台命令</text>
+    <text x="56" y="49" class="spec-sub">右上带独立运行脉冲块</text>
+  </g>
+
+  <g transform="translate(566, 504)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #3b3f46;"><use href="#bao-read"/></g>
+    <text x="56" y="30" class="spec-name">读取文件</text>
+    <text x="56" y="49" class="spec-sub">折角文档 + 双代码横杠</text>
+  </g>
+
+  <g transform="translate(744, 504)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #3b3f46;"><use href="#bao-search"/></g>
+    <text x="56" y="30" class="spec-name">搜索匹配</text>
+    <text x="56" y="49" class="spec-sub">八角切面放大镜</text>
+  </g>
+
+  <!-- Row 2 (5 icons) -->
+  <g transform="translate(32, 586)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #3b3f46;"><use href="#bao-dir"/></g>
+    <text x="56" y="30" class="spec-name">列目录</text>
+    <text x="56" y="49" class="spec-sub">阶梯切角文件夹</text>
+  </g>
+
+  <g transform="translate(210, 586)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #3b3f46;"><use href="#bao-skill"/></g>
+    <text x="56" y="30" class="spec-name">技能 / 工具</text>
+    <text x="56" y="49" class="spec-sub">三方格 + 菱形像素星</text>
+  </g>
+
+  <g transform="translate(388, 586)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #3b3f46;"><use href="#bao-mcp"/></g>
+    <text x="56" y="30" class="spec-name">MCP 连接</text>
+    <text x="56" y="49" class="spec-sub">双阶梯互扣插槽</text>
+  </g>
+
+  <g transform="translate(566, 586)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #3b3f46;"><use href="#bao-web"/></g>
+    <text x="56" y="30" class="spec-name">网页 / 浏览器</text>
+    <text x="56" y="49" class="spec-sub">切角经纬网球</text>
+  </g>
+
+  <g transform="translate(744, 586)">
+    <rect width="168" height="68" rx="8" fill="#ffffff" stroke="#e4e7ec"/>
+    <g transform="translate(14, 18) scale(1.85)" style="color: #c94a4a;"><use href="#bao-fail"/></g>
+    <text x="56" y="30" class="spec-name">失败 / 超时</text>
+    <text x="56" y="49" class="spec-sub">切角警示框（超时直接亮红）</text>
+  </g>
+</svg>

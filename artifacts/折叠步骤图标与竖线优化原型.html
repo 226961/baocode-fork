@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>折叠步骤图标与竖线优化原型</title>
+<style>
+  :root { color-scheme: light; --text:#242424; --muted:#8b8f96; --line:#eceef1; --code:#f7f8fa; --border:#e5e7eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#fff; color:var(--text); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  main { width:min(760px,calc(100vw - 40px)); margin:48px auto; }
+  .duration { color:var(--muted); margin-bottom:14px; }
+  .fold-header { display:flex; align-items:center; gap:9px; color:var(--muted); cursor:pointer; user-select:none; }
+  .fold-header .chevron { margin-left:4px; transition:transform .15s; }
+  .open .chevron { transform:rotate(180deg); }
+  .icon { width:16px; height:16px; flex:none; color:currentColor; }
+  .step-tree { position:relative; margin:7px 0 0 8px; padding:2px 0 5px 24px; }
+  .step-tree::before { content:""; position:absolute; left:7px; top:0; bottom:0; width:1px; background:var(--line); }
+  .step { display:flex; align-items:flex-start; gap:8px; min-height:30px; padding:5px 0; color:var(--muted); cursor:pointer; }
+  .step:hover { color:#666b73; }
+  .step .label { padding-top:1px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .step.error { color:#c94a4a; }
+  .step-body { display:none; margin:2px 0 6px 24px; padding:9px 11px; border:1px solid var(--border); border-radius:5px; background:var(--code); color:#656b75; font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; }
+  .step.expanded .step-body { display:block; }
+  .answer { margin-top:15px; color:#242424; }
+  .hint { margin-top:28px; color:#a1a5ac; font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="duration">已处理 3分56秒⌄</div>
+  <div class="fold open" id="fold">
+    <div class="fold-header" role="button" tabindex="0" aria-expanded="true">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="4.5" cy="4.5" r="2.1"/><circle cx="11.5" cy="4.5" r="2.1"/><circle cx="4.5" cy="11.5" r="2.1"/><circle cx="11.5" cy="11.5" r="2.1"/></g></svg>
+      <span>运行 4 条命令，使用 1 个工具 · 思考 2秒</span><span class="chevron">⌄</span>
+    </div>
+    <section class="step-tree" id="steps">
+      <div class="step" data-body="skill">
+        <svg class="icon" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.25"><rect x="2.5" y="2.5" width="4" height="4"/><rect x="2.5" y="9.5" width="4" height="4"/><rect x="9.5" y="9.5" width="4" height="4"/><path d="m11.5 2.2 1.6 1.6-1.6 1.6-1.6-1.6z"/></g></svg>
+        <span class="label">lxy-pragmatic-dev</span>
+      </div>
+      <div class="step" data-body="pwd">
+        <svg class="icon" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"><path d="M3.5 2.5h9L14 4v8l-1.5 1.5h-9L2 12V4z"/><path d="m5 6.2 2 1.8-2 1.8M8.6 9.8H11"/></g></svg>
+        <span class="label">确认当前目录和已有内容</span>
+      </div>
+      <div class="step error" data-body="clone">
+        <svg class="icon" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"><path d="M5 2.2h6L13.8 5v6L11 13.8H5L2.2 11V5z"/><path d="M8 5.2v3.6"/><path d="M7.3 10.7h1.4"/></g></svg>
+        <span class="label">克隆到当前空目录并核对 Git 状态 · 超时</span>
+      </div>
+      <div class="step-body" id="body-clone">$ git clone -- https://github.com/226961/baocode-fork.git .
+Command timed out after 2m</div>
+      <div class="step" data-body="check">
+        <svg class="icon" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.25"><path d="M5.2 2.5h4.1l2.2 2.2v4.1L9.3 11H5.2L3 8.8V4.7z"/><path d="m10.6 10.6 3 3"/></g></svg>
+        <span class="label">检查超时后目录和克隆进程</span>
+      </div>
+      <div class="step" data-body="read">
+        <svg class="icon" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.25"><path d="M3.5 2h6.5l3 3v9h-9z"/><path d="M9.8 2.2v3h3M5.8 8.2h4.8M5.8 10.8h3.4"/></g></svg>
+        <span class="label">CLAUDE.md</span>
+      </div>
+      <div class="step" data-body="mcp">
+        <svg class="icon" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.25"><path d="M6.5 3H3v6.5h3.5M9.5 6.5H13V13H9.5M6 8h4"/></g></svg>
+        <span class="label">baocode · session_list</span>
+      </div>
+    </section>
+  </div>
+  <div class="answer">第一次克隆超时了，我接着在后台拉取完整仓库。</div>
+  <div class="hint">点击父级可收起步骤；点击失败命令可展开原始命令和输出。</div>
+</main>
+<script>
+  const fold = document.getElementById('fold');
+  const header = fold.querySelector('.fold-header');
+  const steps = document.getElementById('steps');
+  function toggleFold() {
+    const open = fold.classList.toggle('open');
+    steps.hidden = !open;
+    header.setAttribute('aria-expanded', String(open));
+  }
+  header.addEventListener('click', toggleFold);
+  header.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFold(); } });
+  document.querySelectorAll('.step[data-body]').forEach(step => {
+    step.addEventListener('click', () => {
+      if (step.dataset.body !== 'clone') return;
+      step.classList.toggle('expanded');
+      document.getElementById('body-clone').classList.toggle('expanded');
+    });
+  });
+</script>
+</body>
+</html>
