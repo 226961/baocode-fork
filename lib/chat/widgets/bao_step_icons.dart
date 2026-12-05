@@ -4,21 +4,21 @@ import '../../theme/app_theme.dart';
 import '../../theme/workbench_theme.dart' show themeColors;
 import '../chat_models.dart';
 
-/// BaoCode 专属步骤图标类型：统一 10×10 像素点阵、一格一笔，呼应品牌包子和字标。
+/// BaoCode 专属步骤图标：细线结合阶梯轮廓，呼应品牌包子和字标。
 enum BaoStepIconKind {
   /// 连续步骤折叠父图标（品牌包子）。
   foldSteps,
 
-  /// 普通终端命令（像素圆角窗 + `>_`）。
+  /// 普通终端命令（终端框 + `>_`）。
   command,
 
   /// 后台终端命令（窗口右上角缺一格，亮一个运行块）。
   backgroundCommand,
 
-  /// 读取文件（像素折角页 + 两行字）。
+  /// 读取文件（折角页 + 两行字）。
   read,
 
-  /// 搜索与内容匹配（像素镜片 + 斜柄）。
+  /// 搜索与内容匹配（放大镜）。
   search,
 
   /// 列出目录（退阶页签文件夹）。
@@ -27,13 +27,13 @@ enum BaoStepIconKind {
   /// 技能与通用内置工具（三个像素方格 + 一颗像素菱形）。
   skill,
 
-  /// MCP 与外部连接（像素插头）。
+  /// MCP 与外部连接（插头）。
   mcp,
 
-  /// 网页与浏览器操作（像素地球）。
+  /// 网页与浏览器操作（地球）。
   web,
 
-  /// 错误（像素环 + 感叹号）。
+  /// 错误（切角框 + 感叹号）。
   failed,
 }
 
@@ -145,7 +145,7 @@ class _StepTreeRailPainter extends CustomPainter {
       oldDelegate.bottomInset != bottomInset;
 }
 
-/// 渲染单枚 10×10 点阵 BaoCode 步骤图标。
+/// 渲染单枚 BaoCode 步骤图标。
 class BaoStepIcon extends StatelessWidget {
   const BaoStepIcon(
     this.kind, {
@@ -176,190 +176,180 @@ class BaoStepIcon extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: _BaoStepIconPainter(
-          kind: kind,
-          color: resolved,
-          // 格子边缘要对齐物理像素，画布才知道一格在屏幕上占几个点。
-          devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
-        ),
+        painter: _BaoStepIconPainter(kind: kind, color: resolved),
       ),
     );
   }
 }
 
-/// 10×10 像素网格图标的点阵数据，每一行代表一行 1 像素宽的格子。
-final Map<BaoStepIconKind, List<String>> _baoPixelGlyphs = {
-  BaoStepIconKind.foldSteps: [
-    '..######..',
-    '.#......#.',
-    '#........#',
-    '#..#..#..#',
-    '#........#',
-    '#........#',
-    '.########.',
-  ],
-  BaoStepIconKind.command: [
-    '.########.',
-    '#........#',
-    '#.#......#',
-    '#..#.....#',
-    '#.#..###.#',
-    '#........#',
-    '.########.',
-  ],
-  BaoStepIconKind.backgroundCommand: [
-    '........##',
-    '.######.##',
-    '#.........',
-    '#.#......#',
-    '#..#.....#',
-    '#.#..###.#',
-    '#........#',
-    '.########.',
-  ],
-  BaoStepIconKind.read: [
-    '.#####..',
-    '#....##.',
-    '#....#.#',
-    '#....###',
-    '#......#',
-    '#.####.#',
-    '#......#',
-    '#.###..#',
-    '#......#',
-    '.######.',
-  ],
-  BaoStepIconKind.search: [
-    '..###....',
-    '.#...#...',
-    '#.....#..',
-    '#.....#..',
-    '#.....#..',
-    '.#...#...',
-    '..###.##.',
-    '......###',
-    '.......##',
-  ],
-  BaoStepIconKind.listDir: [
-    '.###......',
-    '#...#####.',
-    '#........#',
-    '##########',
-    '#........#',
-    '#........#',
-    '#........#',
-    '.########.',
-  ],
-  BaoStepIconKind.skill: [
-    '####..#...',
-    '#..#.#.#..',
-    '#..##...#.',
-    '####.#.#..',
-    '......#...',
-    '..........',
-    '####..####',
-    '#..#..#..#',
-    '#..#..#..#',
-    '####..####',
-  ],
-  BaoStepIconKind.mcp: [
-    '.#...#.',
-    '.#...#.',
-    '#######',
-    '#.....#',
-    '#.....#',
-    '.#...#.',
-    '..###..',
-    '...#...',
-    '...#...',
-  ],
-  BaoStepIconKind.web: [
-    '..#####..',
-    '.#..#..#.',
-    '#..#.#..#',
-    '#..#.#..#',
-    '#########',
-    '#..#.#..#',
-    '#..#.#..#',
-    '.#..#..#.',
-    '..#####..',
-  ],
-  BaoStepIconKind.failed: [
-    '..#####..',
-    '.#.....#.',
-    '#...#...#',
-    '#...#...#',
-    '#...#...#',
-    '#.......#',
-    '#...#...#',
-    '.#.....#.',
-    '..#####..',
-  ],
-};
-
-/// 返回点阵在每个图标 10×10 网格内的对齐偏移，使得图标居中。
-Rect _baoPixelBounds(BaoStepIconKind kind) {
-  final rows = _baoPixelGlyphs[kind]!;
-  final w = rows[0].length, h = rows.length;
-  final left = (10 - w) / 2, top = (10 - h) / 2;
-  return Rect.fromLTWH(left, top, w.toDouble(), h.toDouble());
-}
-
+/// 使用 16×16 设计坐标绘制细线图标，并随组件尺寸等比缩放。
 class _BaoStepIconPainter extends CustomPainter {
-  const _BaoStepIconPainter({
-    required this.kind,
-    required this.color,
-    required this.devicePixelRatio,
-  });
+  const _BaoStepIconPainter({required this.kind, required this.color});
 
   final BaoStepIconKind kind;
   final Color color;
-  final double devicePixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final dpr = devicePixelRatio > 0 ? devicePixelRatio : 1.0;
-    // 一格在屏幕上占多少物理像素：15px 图标 / 10 格，再乘缩放比。
-    final cell = size.width * dpr / 10.0;
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = false;
-
-    final rows = _baoPixelGlyphs[kind]!;
-    final bounds = _baoPixelBounds(kind);
-
-    // 单位换成物理像素，格子边缘取整后落在整点上，不受 1.25× 这类缩放影响。
     canvas.save();
-    canvas.scale(1.0 / dpr);
-    for (int y = 0; y < rows.length; y++) {
-      final row = rows[y];
-      int x = 0;
-      while (x < row.length) {
-        if (row[x] != '#') {
-          x++;
-          continue;
+    canvas.scale(size.width / 16, size.height / 16);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.square
+      ..strokeJoin = StrokeJoin.miter;
+    final fill = Paint()..color = color;
+
+    // 和对照稿共用 16 格坐标，保留包子轮廓与清晰的操作符号。
+    switch (kind) {
+      case BaoStepIconKind.foldSteps:
+        final bun = Path()
+          ..moveTo(4, 3.4)
+          ..lineTo(12, 3.4)
+          ..lineTo(12, 4.8)
+          ..lineTo(13.7, 4.8)
+          ..lineTo(13.7, 6.5)
+          ..lineTo(14.5, 6.5)
+          ..lineTo(14.5, 12.1)
+          ..lineTo(1.5, 12.1)
+          ..lineTo(1.5, 6.5)
+          ..lineTo(2.3, 6.5)
+          ..lineTo(2.3, 4.8)
+          ..lineTo(4, 4.8)
+          ..close();
+        canvas.drawPath(bun, stroke);
+        canvas.drawRect(const Rect.fromLTWH(5.2, 7.6, .7, .7), fill);
+        canvas.drawRect(const Rect.fromLTWH(10.1, 7.6, .7, .7), fill);
+
+      case BaoStepIconKind.command:
+      case BaoStepIconKind.backgroundCommand:
+        if (kind == BaoStepIconKind.command) {
+          canvas.drawRect(const Rect.fromLTWH(2.1, 3.2, 11.8, 9.6), stroke);
+        } else {
+          final frame = Path()
+            ..moveTo(9.5, 3.2)
+            ..lineTo(2.1, 3.2)
+            ..lineTo(2.1, 12.8)
+            ..lineTo(13.9, 12.8)
+            ..lineTo(13.9, 7);
+          canvas.drawPath(frame, stroke);
+          canvas.drawRect(const Rect.fromLTWH(11.4, 2.3, 2.2, 2.2), fill);
         }
-        int end = x;
-        while (end < row.length && row[end] == '#') {
-          end++;
-        }
-        final rect = Rect.fromLTRB(
-          ((bounds.left + x) * cell).roundToDouble(),
-          ((bounds.top + y) * cell).roundToDouble(),
-          ((bounds.left + end) * cell).roundToDouble(),
-          ((bounds.top + y + 1) * cell).roundToDouble(),
+        final prompt = Path()
+          ..moveTo(4.3, 6)
+          ..lineTo(6.3, 7.7)
+          ..lineTo(4.3, 9.4)
+          ..moveTo(8.1, 9.5)
+          ..lineTo(11.4, 9.5);
+        canvas.drawPath(prompt, stroke);
+
+      case BaoStepIconKind.read:
+        final page = Path()
+          ..moveTo(3.3, 1.9)
+          ..lineTo(9.5, 1.9)
+          ..lineTo(12.7, 5.1)
+          ..lineTo(12.7, 14.1)
+          ..lineTo(3.3, 14.1)
+          ..close()
+          ..moveTo(9.4, 2.2)
+          ..lineTo(9.4, 5.2)
+          ..lineTo(12.4, 5.2)
+          ..moveTo(5.4, 8)
+          ..lineTo(10.5, 8)
+          ..moveTo(5.4, 10.5)
+          ..lineTo(9.4, 10.5);
+        canvas.drawPath(page, stroke);
+
+      case BaoStepIconKind.search:
+        canvas.drawCircle(const Offset(7, 7), 4.3, stroke);
+        canvas.drawLine(
+          const Offset(10.2, 10.2),
+          const Offset(13.5, 13.5),
+          stroke,
         );
-        canvas.drawRect(rect, paint);
-        x = end;
-      }
+
+      case BaoStepIconKind.listDir:
+        final folder = Path()
+          ..moveTo(1.9, 4)
+          ..lineTo(5.9, 4)
+          ..lineTo(7.2, 5.5)
+          ..lineTo(14.1, 5.5)
+          ..lineTo(14.1, 12.7)
+          ..lineTo(1.9, 12.7)
+          ..close()
+          ..moveTo(2, 7)
+          ..lineTo(14, 7);
+        canvas.drawPath(folder, stroke);
+
+      case BaoStepIconKind.skill:
+        canvas.drawRect(const Rect.fromLTWH(2.1, 2.4, 4, 4), stroke);
+        canvas.drawRect(const Rect.fromLTWH(2.1, 9.6, 4, 4), stroke);
+        canvas.drawRect(const Rect.fromLTWH(9.7, 9.6, 4, 4), stroke);
+        final sparkle = Path()
+          ..moveTo(11.7, 2.1)
+          ..lineTo(11.7, 3.2)
+          ..moveTo(11.7, 5.4)
+          ..lineTo(11.7, 6.5)
+          ..moveTo(9.5, 4.3)
+          ..lineTo(10.6, 4.3)
+          ..moveTo(12.8, 4.3)
+          ..lineTo(13.9, 4.3)
+          ..moveTo(10.6, 4.3)
+          ..lineTo(11.7, 3.2)
+          ..lineTo(12.8, 4.3)
+          ..lineTo(11.7, 5.4)
+          ..close();
+        canvas.drawPath(sparkle, stroke);
+
+      case BaoStepIconKind.mcp:
+        final plug = Path()
+          ..moveTo(5.1, 2)
+          ..lineTo(5.1, 5)
+          ..moveTo(10.9, 2)
+          ..lineTo(10.9, 5)
+          ..moveTo(3.8, 5)
+          ..lineTo(12.2, 5)
+          ..lineTo(12.2, 7.7)
+          ..cubicTo(12.2, 9.8, 10.6, 11.3, 8, 11.3)
+          ..cubicTo(5.4, 11.3, 3.8, 9.8, 3.8, 7.7)
+          ..close()
+          ..moveTo(8, 11.3)
+          ..lineTo(8, 14);
+        canvas.drawPath(plug, stroke);
+
+      case BaoStepIconKind.web:
+        canvas.drawCircle(const Offset(8, 8), 6, stroke);
+        final meridians = Path()
+          ..moveTo(2.4, 8)
+          ..lineTo(13.6, 8)
+          ..moveTo(8, 2)
+          ..cubicTo(5.2, 4.2, 5.2, 11.8, 8, 14)
+          ..moveTo(8, 2)
+          ..cubicTo(10.8, 4.2, 10.8, 11.8, 8, 14);
+        canvas.drawPath(meridians, stroke);
+
+      case BaoStepIconKind.failed:
+        final alert = Path()
+          ..moveTo(5, 2.1)
+          ..lineTo(11, 2.1)
+          ..lineTo(13.9, 5)
+          ..lineTo(13.9, 11)
+          ..lineTo(11, 13.9)
+          ..lineTo(5, 13.9)
+          ..lineTo(2.1, 11)
+          ..lineTo(2.1, 5)
+          ..close()
+          ..moveTo(8, 4.9)
+          ..lineTo(8, 9.1)
+          ..moveTo(8, 11.2)
+          ..lineTo(8, 11.6);
+        canvas.drawPath(alert, stroke);
     }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_BaoStepIconPainter oldDelegate) =>
-      oldDelegate.kind != kind ||
-      oldDelegate.color != color ||
-      oldDelegate.devicePixelRatio != devicePixelRatio;
+      oldDelegate.kind != kind || oldDelegate.color != color;
 }
