@@ -172,18 +172,7 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
 
-      - name: Set up Rust for the replayed source
-        if: steps.upstream.outputs.skip != 'true'
-        uses: ./.github/actions/setup-rust
-        with:
-          dir: ${{ runner.temp }}/personal-replay/packages/bao_iroh/rust
-
-      - name: Install Inno Setup
-        if: steps.upstream.outputs.skip != 'true'
-        shell: pwsh
-        run: choco install innosetup --no-progress -y
-
-      - name: Calculate version, test, and build installer
+      - name: Generate version and run tests
         if: steps.upstream.outputs.skip != 'true'
         shell: pwsh
         env:
@@ -191,8 +180,6 @@ jobs:
           PATCH_BASE_VERSION: ${{ steps.upstream.outputs.patch_base_version }}
           PATCH_COUNT: ${{ steps.upstream.outputs.patch_count }}
           PERSONAL_VERSION: ${{ steps.upstream.outputs.personal_version }}
-          PERSONAL_URL: ${{ env.PERSONAL_UPDATE_URL }}
-          PERSONAL_KEY: ${{ env.PERSONAL_PUBLIC_KEY }}
         run: |
           $ErrorActionPreference = 'Stop'
           # 检查每个原生命令的退出码，避免测试失败被后续成功命令掩盖。
@@ -203,6 +190,7 @@ jobs:
             if ($exitCode -ne 0) { throw "$Program failed with exit code $exitCode." }
           }
 
+          # 先算版本、跑测试，再装 Rust 和 Inno Setup：测试挂了不用先等构建依赖。
           $replay = Join-Path $env:RUNNER_TEMP 'personal-replay'
           Push-Location $replay
           try {
@@ -223,6 +211,40 @@ jobs:
             }
 
             Invoke-CheckedNative 'flutter' @('test', 'test/update/installer_test.dart', 'test/update/update_io_test.dart', 'test/update/update_manifest_test.dart', 'test/update/update_signature_test.dart', 'test/update/version_test.dart', 'test/tool/personal_release_version_test.dart', 'test/chat/fold_view_test.dart')
+          } finally {
+            Pop-Location
+          }
+
+      - name: Set up Rust for the replayed source
+        if: steps.upstream.outputs.skip != 'true'
+        uses: ./.github/actions/setup-rust
+        with:
+          dir: ${{ runner.temp }}/personal-replay/packages/bao_iroh/rust
+
+      - name: Install Inno Setup
+        if: steps.upstream.outputs.skip != 'true'
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        if: steps.upstream.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          PERSONAL_VERSION: ${{ steps.upstream.outputs.personal_version }}
+          PERSONAL_URL: ${{ env.PERSONAL_UPDATE_URL }}
+          PERSONAL_KEY: ${{ env.PERSONAL_PUBLIC_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Invoke-CheckedNative {
+            param([string]$Program, [string[]]$Arguments)
+            & $Program @Arguments
+            $exitCode = $LASTEXITCODE
+            if ($exitCode -ne 0) { throw "$Program failed with exit code $exitCode." }
+          }
+
+          $replay = Join-Path $env:RUNNER_TEMP 'personal-replay'
+          Push-Location $replay
+          try {
             $buildArguments = @(
               'run',
               "-DBAOCODE_UPDATE_URL=$env:PERSONAL_URL",
@@ -237,7 +259,7 @@ jobs:
             # 用完整版本命名，安装包留在原目录供签名和发布共用。
             $builtInstaller = @(Get-ChildItem -LiteralPath 'build/installers' -Filter 'BaoCode-*-setup-personal.exe' -File)
             if ($builtInstaller.Count -ne 1) { throw 'Expected exactly one personal installer.' }
-            Rename-Item -LiteralPath $builtInstaller[0].FullName -NewName "BaoCode-$version-setup-personal.exe"
+            Rename-Item -LiteralPath $builtInstaller[0].FullName -NewName "BaoCode-$env:PERSONAL_VERSION-setup-personal.exe"
           } finally {
             Pop-Location
           }
