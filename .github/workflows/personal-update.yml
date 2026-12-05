@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-          ref: personal-patches-pixel-v1
+          ref: personal-patches-pixel-v2
 
       - name: Resolve upstream release and fixed patch base
         id: upstream
