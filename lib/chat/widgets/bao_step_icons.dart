@@ -341,7 +341,9 @@ class _BaoStepIconPainter extends CustomPainter {
           continue;
         }
         int end = x;
-        while (end < row.length && row[end] == '#') end++;
+        while (end < row.length && row[end] == '#') {
+          end++;
+        }
         final rect = Rect.fromLTRB(
           ((bounds.left + x) * cell).roundToDouble(),
           ((bounds.top + y) * cell).roundToDouble(),
