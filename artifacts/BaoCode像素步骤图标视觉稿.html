@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BaoCode 像素步骤图标 · 视觉稿</title>
+<style>
+  /* 取自 Bao Dark / Bao Light 主题的实际颜色 */
+  :root {
+    --page:#1d1d1c; --page-text:#e1e0dc; --page-muted:#9b9a94; --page-line:#33332f;
+    --amber:#e5ba7d;
+  }
+  .t-dark  { --bg:#282827; --text:#dcdbd6; --muted:#b0afa9; --faint:#878680; --rail:#373735; --err:#e8877a; --event:#ee9d28; --card:#2f2f2d; }
+  .t-light { --bg:#fcfbfa; --text:#292927; --muted:#656360; --faint:#85847f; --rail:#e6e6e3; --err:#b0443a; --event:#d67e00; --card:#f3f3f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--page-text);
+    font:14px/1.55 "Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
+  main { width:min(1160px, calc(100vw - 48px)); margin:40px auto 64px; }
+  header { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:28px; }
+  h1 { margin:14px 0 6px; font-size:20px; font-weight:600; letter-spacing:.01em; }
+  .lead { margin:0; color:var(--page-muted); max-width:640px; }
+  .controls { display:flex; gap:8px; flex:none; }
+  .seg { display:inline-flex; border:1px solid var(--page-line); border-radius:6px; overflow:hidden; }
+  .seg button { border:0; background:transparent; color:var(--page-muted); padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:#34332f; color:var(--page-text); }
+  .seg button:focus-visible { outline:2px solid var(--amber); outline-offset:-2px; }
+  h2 { font-size:13px; font-weight:600; color:var(--page-muted); letter-spacing:.06em; margin:36px 0 12px; }
+
+  /* —— 场景：展开的连续步骤 —— */
+  .scenes { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .scene { background:var(--bg); color:var(--text); border-radius:8px; padding:22px 26px 24px; border:1px solid var(--page-line); }
+  .scene .tag { font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--faint); margin-bottom:14px; }
+  .zoom { transform-origin:top left; }
+  .z2 .zoom { zoom:2; }
+  .row { display:flex; align-items:center; gap:5px; padding:3px 0; font-size:13px; color:var(--muted); white-space:nowrap; }
+  .row .ic { width:15px; height:15px; flex:none; display:block; }
+  .row b { color:var(--text); font-weight:600; }
+  .row .faint { color:var(--faint); }
+  .row .err { color:var(--err); }
+  .row .chev { width:16px; height:16px; margin-left:2px; color:var(--text); }
+  .row.fail .ic { color:var(--err); }
+  .row.bg .ic { color:var(--event); }
+  .tree { position:relative; padding-left:21px; }
+  .tree::before { content:""; position:absolute; left:7.5px; top:0; bottom:4px; width:1.15px; background:var(--rail); }
+  .answer { margin-top:10px; font-size:13.5px; line-height:1.6; color:var(--text); white-space:normal; }
+  .scene .ic { color:var(--muted); }
+  .scene .fold .ic { color:var(--muted); }
+
+  /* —— 规格表 —— */
+  .specs { display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; }
+  .spec { background:#242423; border:1px solid var(--page-line); border-radius:8px; padding:14px 14px 12px; }
+  .spec .grid { display:block; width:100%; aspect-ratio:1; background:#1b1b1a; border-radius:4px; }
+  .spec .name { margin:10px 0 0; font-size:13px; font-weight:600; }
+  .spec .kind { font:11.5px/1.4 Consolas,"Cascadia Mono",monospace; color:var(--page-muted); }
+  .spec .use { margin:4px 0 10px; font-size:12px; color:var(--page-muted); min-height:36px; line-height:1.5; }
+  .samples { display:flex; align-items:center; gap:6px; }
+  .chip { display:flex; align-items:center; justify-content:center; width:30px; height:26px; border-radius:4px; }
+  .chip svg { width:15px; height:15px; display:block; }
+  .chip.dark { background:#282827; color:#b0afa9; }
+  .chip.light { background:#fcfbfa; color:#656360; }
+  .chip.big { width:42px; }
+  .chip.big svg { width:30px; height:30px; }
+  .chip.old { background:#282827; color:#b0afa9; opacity:.9; }
+  .samples .lbl { font-size:11px; color:var(--page-muted); margin-left:auto; }
+  .fail-c.dark { color:#e8877a; } .fail-c.light { color:#b0443a; }
+  .bg-c.dark { color:#ee9d28; } .bg-c.light { color:#d67e00; }
+
+  .rules { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }
+  .rule { background:#242423; border:1px solid var(--page-line); border-radius:8px; padding:14px 16px; font-size:13px; color:var(--page-muted); }
+  .rule strong { display:block; color:var(--page-text); font-weight:600; margin-bottom:4px; }
+  footer { margin-top:28px; font-size:12px; color:#75746f; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <svg id="wordmark" height="12" aria-label="BaoCode"></svg>
+      <h1>折叠步骤图标 · 像素版</h1>
+      <p class="lead">和 logo、字标、PixelLoader 用同一套规则：方格网格，每笔一格宽，转角按格退阶，不再用 45° 斜切线和小数坐标。父级用品牌包子。</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="图标版本">
+        <button data-set="new" aria-pressed="true">像素新版</button>
+        <button data-set="old" aria-pressed="false">现版切角</button>
+      </div>
+      <div class="seg" role="group" aria-label="缩放">
+        <button data-zoom="1" aria-pressed="true">1×</button>
+        <button data-zoom="2" aria-pressed="false">2×</button>
+      </div>
+    </div>
+  </header>
+
+  <h2>展开的连续步骤（实际尺寸：图标 15px，正文 13px）</h2>
+  <div class="scenes" id="scenes">
+    <section class="scene t-dark"><div class="tag">BAO DARK</div><div class="zoom" data-scene></div></section>
+    <section class="scene t-light"><div class="tag">BAO LIGHT</div><div class="zoom" data-scene></div></section>
+  </div>
+
+  <h2>图标规格（10 × 10 网格，15px 时每格 1.5px）</h2>
+  <div class="specs" id="specs"></div>
+
+  <h2>规则</h2>
+  <div class="rules">
+    <div class="rule"><strong>一格一笔</strong>所有线条恰好一格宽，与 logo 的 8×6 包子、字标 5×5 字母一致；15px 下笔画 1.5px，接近现版 1.32px 的分量。</div>
+    <div class="rule"><strong>转角退一格</strong>框类图标四角各退一格，做出像素圆角；只有包子保留 logo 的上两阶、下一阶轮廓和一对眼睛，留给父级独用。</div>
+    <div class="rule"><strong>按设备像素取整</strong>落到 Flutter 时每个格子的边缘对齐到物理像素，1×、1.25×、1.5×、2× 下都不糊边；仍是单色，颜色沿用现有 textMuted / 错误色 / 事件色。</div>
+  </div>
+
+  <footer>视觉稿仅展示图标和行内排版，不含真实数据与交互逻辑。文件：artifacts/BaoCode像素步骤图标视觉稿.html</footer>
+</main>
+
+<script>
+/* 新版像素字形：'#' 为一格。每个字形按自身宽高在 10×10 网格内居中。 */
+const GLYPHS = {
+  foldSteps: [
+    '..######..',
+    '.#......#.',
+    '#........#',
+    '#..#..#..#',
+    '#........#',
+    '#........#',
+    '.########.',
+  ],
+  command: [
+    '.########.',
+    '#........#',
+    '#.#......#',
+    '#..#.....#',
+    '#.#..###.#',
+    '#........#',
+    '.########.',
+  ],
+  backgroundCommand: [
+    '........##',
+    '.######.##',
+    '#.........',
+    '#.#......#',
+    '#..#.....#',
+    '#.#..###.#',
+    '#........#',
+    '.########.',
+  ],
+  read: [
+    '.#####..',
+    '#....##.',
+    '#....#.#',
+    '#....###',
+    '#......#',
+    '#.####.#',
+    '#......#',
+    '#.###..#',
+    '#......#',
+    '.######.',
+  ],
+  search: [
+    '..###....',
+    '.#...#...',
+    '#.....#..',
+    '#.....#..',
+    '#.....#..',
+    '.#...#...',
+    '..###.##.',
+    '......###',
+    '.......##',
+  ],
+  listDir: [
+    '.###......',
+    '#...#####.',
+    '#........#',
+    '##########',
+    '#........#',
+    '#........#',
+    '#........#',
+    '.########.',
+  ],
+  skill: [
+    '####..#...',
+    '#..#.#.#..',
+    '#..##...#.',
+    '####.#.#..',
+    '......#...',
+    '..........',
+    '####..####',
+    '#..#..#..#',
+    '#..#..#..#',
+    '####..####',
+  ],
+  mcp: [
+    '.#...#.',
+    '.#...#.',
+    '#######',
+    '#.....#',
+    '#.....#',
+    '.#...#.',
+    '..###..',
+    '...#...',
+    '...#...',
+  ],
+  web: [
+    '..#####..',
+    '.#..#..#.',
+    '#..#.#..#',
+    '#..#.#..#',
+    '#########',
+    '#..#.#..#',
+    '#..#.#..#',
+    '.#..#..#.',
+    '..#####..',
+  ],
+  failed: [
+    '..#####..',
+    '.#.....#.',
+    '#...#...#',
+    '#...#...#',
+    '#...#...#',
+    '#.......#',
+    '#...#...#',
+    '.#.....#.',
+    '..#####..',
+  ],
+};
+
+/* 现版切角图标（取自 lib/chat/widgets/bao_step_icons.dart 的路径） */
+const S = 'fill="none" stroke="currentColor" stroke-width="1.32" stroke-linecap="square" stroke-linejoin="miter"';
+const OLD = {
+  foldSteps: `<g ${S}><path d="M4.5 3.2H11.5L13.5 5.5V12.5H2.5V5.5Z"/></g><rect x="5.2" y="7.4" width="1.6" height="1.6" fill="currentColor"/><rect x="9.2" y="7.4" width="1.6" height="1.6" fill="currentColor"/>`,
+  command: `<g ${S}><path d="M3.5 2.5H12.5L14 4V12L12.5 13.5H3.5L2 12V4Z"/><path d="M5 6.2L7 8L5 9.8"/><path d="M8.6 9.8H11"/></g>`,
+  backgroundCommand: `<g ${S}><path d="M9.5 2.5H3.5L2 4V12L3.5 13.5H12.5L14 12V7"/><path d="M5 6.5L6.8 8.2L5 9.9"/></g><rect x="11.2" y="2.2" width="2.6" height="2.6" fill="currentColor"/>`,
+  read: `<g ${S}><path d="M3.5 2H10L13 5V14H3.5Z"/><path d="M9.8 2.2V5.2H12.8"/><path d="M5.8 8.2H10.6"/><path d="M5.8 10.8H9.2"/></g>`,
+  search: `<g ${S}><path d="M5.2 2.5H9.3L11.5 4.7V8.8L9.3 11H5.2L3 8.8V4.7Z"/><path d="M10.6 10.6L13.6 13.6"/></g>`,
+  listDir: `<g ${S}><path d="M2 3.5H6.2L7.8 5.2H14V13H2Z"/></g>`,
+  skill: `<g ${S}><rect x="2.5" y="2.5" width="4.2" height="4.2"/><rect x="2.5" y="9.3" width="4.2" height="4.2"/><rect x="9.3" y="9.3" width="4.2" height="4.2"/><rect x="9.8" y="2.5" width="3.5" height="3.5" transform="rotate(45 11.55 4.25)"/></g>`,
+  mcp: `<g ${S}><path d="M6.5 3H3V9.5H6.5"/><path d="M9.5 6.5H13V13H9.5"/><path d="M6 8H10"/></g>`,
+  web: `<g ${S}><path d="M5 2.2H11L13.8 5V11L11 13.8H5L2.2 11V5Z"/><path d="M2.5 8H13.5"/><path d="M6.8 2.4L5.6 8L6.8 13.6"/><path d="M9.2 2.4L10.4 8L9.2 13.6"/></g>`,
+  failed: `<g ${S}><path d="M5 2.2H11L13.8 5V11L11 13.8H5L2.2 11V5Z"/><path d="M8 5.2V8.8"/></g><rect x="7.3" y="10.6" width="1.4" height="1.4" fill="currentColor"/>`,
+};
+
+const META = {
+  foldSteps:         ['连续步骤父级', '品牌包子，按 logo 轮廓放到 10 格宽', '折叠行'],
+  command:           ['终端命令', '像素圆角窗 + >_', 'Bash 等普通命令'],
+  backgroundCommand: ['后台命令', '窗口右上角缺一格，亮一个运行块', '后台运行的命令（事件色）'],
+  read:              ['读取文件', '像素折角页 + 两行字', 'Read、cat 类命令'],
+  search:            ['搜索', '7 格像素镜片 + 两格粗斜柄', 'Grep、Glob、rg 类命令'],
+  listDir:           ['列出目录', '退阶页签文件夹 + 前盖线', 'LS、ls 类命令'],
+  skill:             ['技能 / 内置工具', '三个像素方格 + 一颗像素菱形', '技能与其余工具的兜底'],
+  mcp:               ['MCP / 外部连接', '像素插头', 'MCP 资源与工具搜索'],
+  web:               ['网页 / 浏览器', '9 格像素地球', 'WebFetch、浏览器操作'],
+  failed:            ['失败 / 超时', '同尺寸像素环 + 一格感叹号', '任何失败步骤（错误色）'],
+};
+
+/* 把字形画成 SVG：同一行连续的格子合并成一个矩形，避免拼缝 */
+function pixelSvg(rows, { grid = 10, gridLines = false } = {}) {
+  const h = rows.length, w = rows[0].length;
+  const ox = (grid - w) / 2, oy = (grid - h) / 2;
+  let rects = '';
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < w) {
+      if (row[x] !== '#') { x++; continue; }
+      let end = x;
+      while (end < w && row[end] === '#') end++;
+      rects += `<rect x="${x + ox}" y="${y + oy}" width="${end - x}" height="1"/>`;
+      x = end;
+    }
+  });
+  let lines = '';
+  if (gridLines) {
+    for (let i = 1; i < grid; i++) {
+      lines += `<line x1="${i}" y1="0" x2="${i}" y2="${grid}"/><line x1="0" y1="${i}" x2="${grid}" y2="${i}"/>`;
+    }
+    lines = `<g stroke="#ffffff" stroke-opacity=".06" stroke-width=".04">${lines}</g>`;
+  }
+  return `<svg viewBox="0 0 ${grid} ${grid}" shape-rendering="crispEdges" aria-hidden="true">${lines}<g fill="currentColor">${rects}</g></svg>`;
+}
+const oldSvg = k => `<svg viewBox="0 0 16 16" aria-hidden="true">${OLD[k]}</svg>`;
+let iconSet = 'new';
+const icon = k => iconSet === 'new' ? pixelSvg(GLYPHS[k]) : oldSvg(k);
+
+/* 场景内容：父级折叠行 + 竖线内的子步骤 + 主列正文 */
+const STEPS = [
+  ['command', '', '运行折叠视图相关测试'],
+  ['read', '', 'bao_step_icons.dart', '<span class="faint"> L1–120</span>'],
+  ['search', '', 'BaoStepIcon', '<span class="faint"> 位于 lib/chat</span>'],
+  ['listDir', '', 'lib/chat/widgets'],
+  ['skill', '', 'lxy-frontend-polish'],
+  ['web', '', 'api.flutter.dev'],
+  ['mcp', '', 'projecthub · projects_list'],
+  ['backgroundCommand', 'bg', 'flutter run -d windows', '<span class="faint"> 在后台</span>'],
+  ['failed', 'fail', 'dart analyze lib/chat', '<span class="err"> · 退出码 1</span>'],
+];
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function renderScenes() {
+  const head = `<div class="row fold"><span class="ic">${icon('foldSteps')}</span><span>运行 <b>3</b> 条命令，读取 <b>1</b> 个文件，搜索 <b>1</b> 次，列出 <b>1</b> 个目录，使用 <b>3</b> 个工具<span class="faint"> · 思考 8 秒</span></span>${CHEV}</div>`;
+  const rows = STEPS.map(([k, cls, text, extra = '']) =>
+    `<div class="row ${cls}"><span class="ic">${icon(k)}</span><span>${text}${extra}</span></div>`).join('');
+  const html = `${head}<div class="tree">${rows}</div><div class="answer">分析没过，先把 lib/chat 里的两个告警修掉，再重跑测试。</div>`;
+  document.querySelectorAll('[data-scene]').forEach(el => el.innerHTML = html);
+}
+
+function renderSpecs() {
+  document.getElementById('specs').innerHTML = Object.keys(GLYPHS).map(k => {
+    const [name, desc, use] = META[k];
+    const tone = k === 'failed' ? 'fail-c' : k === 'backgroundCommand' ? 'bg-c' : '';
+    const g = GLYPHS[k];
+    return `<div class="spec">
+      <div class="grid" style="color:${k === 'failed' ? '#e8877a' : k === 'backgroundCommand' ? '#ee9d28' : '#d8d7d2'}">${pixelSvg(g, { gridLines: true })}</div>
+      <div class="name">${name}</div>
+      <div class="kind">${k} · ${g[0].length}×${g.length}</div>
+      <div class="use">${desc}<br>${use}</div>
+      <div class="samples">
+        <span class="chip dark ${tone}">${pixelSvg(g)}</span>
+        <span class="chip light ${tone}">${pixelSvg(g)}</span>
+        <span class="chip big dark ${tone}">${pixelSvg(g)}</span>
+        <span class="chip old ${tone}" title="现版">${oldSvg(k)}</span>
+        <span class="lbl">现版→</span>
+      </div>
+    </div>`;
+  }).join('');
+  // 现版标签放在最后一个色块前更直观：调整顺序
+  document.querySelectorAll('.samples').forEach(s => s.insertBefore(s.querySelector('.lbl'), s.querySelector('.old')));
+}
+
+/* 顶部像素字标：与 lib/chat/widgets/bao_wordmark.dart 同一份点阵 */
+function renderWordmark() {
+  const mark = ['..####..', '.#....#.', '#......#', '#.#..#.#', '#......#', '.######.'];
+  const glyph = {
+    B: ['####.', '#...#', '####.', '#...#', '####.'], A: ['.###.', '#...#', '#####', '#...#', '#...#'],
+    O: ['.###.', '#...#', '#...#', '#...#', '.###.'], C: ['.####', '#....', '#....', '#....', '.####'],
+    D: ['####.', '#...#', '#...#', '#...#', '####.'], E: ['#####', '#....', '####.', '#....', '#####'],
+  };
+  let rects = '';
+  const dots = (rows, col, row) => rows.forEach((r, y) => [...r].forEach((c, x) => {
+    if (c === '#') rects += `<rect x="${col + x}" y="${row + y}" width="1" height="1"/>`;
+  }));
+  dots(mark, 0, 0);
+  let col = 12;
+  for (const l of 'BAOCODE') { dots(glyph[l], col, 1); col += 7; }
+  const svg = document.getElementById('wordmark');
+  svg.setAttribute('viewBox', `0 0 ${col - 2} 6`);
+  svg.setAttribute('width', (col - 2) * 2);
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.innerHTML = `<g fill="#e5ba7d">${rects}</g>`;
+}
+
+document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => {
+  iconSet = b.dataset.set;
+  document.querySelectorAll('[data-set]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderScenes();
+}));
+document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => {
+  document.getElementById('scenes').classList.toggle('z2', b.dataset.zoom === '2');
+  document.querySelectorAll('[data-zoom]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+}));
+
+renderWordmark();
+renderScenes();
+renderSpecs();
+</script>
+</body>
+</html>
